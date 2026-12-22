@@ -76,6 +76,21 @@ After tests are written:
 - Verify coverage of success and failure paths
 - Check for proper mock cleanup between tests
 
+---
+
+## 6 · QUALITY PASS
+
+After validation passes, before review:
+
+- Load `refactor-changed-code`; audit every changed test file (and changed source files) for
+  dead code/fixtures, duplicated setup, unclear scenario names, mock echoes, missing failure
+  paths, assertion strength, comments, and style.
+- Apply behavior-preserving cleanup only inside approved scope. Never weaken, delete, or alter
+  existing assertions to make the suite pass; strengthen tests where behavior is under-covered.
+- Re-run the generated tests plus typecheck/lint; quote the results.
+- Standard/Full: write `.ai/work/<slug>/quality-pass.md` using `prompts/templates/quality-pass.md`
+  (≤60 lines). Lightweight: inline pass, no artifact.
+
 ## Best Practices
 
 - Mock external dependencies (database, HTTP clients, file system)

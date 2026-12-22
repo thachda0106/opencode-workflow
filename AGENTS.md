@@ -35,7 +35,8 @@ All work artifacts live under `.ai/work/<slug>/`. All durable knowledge lives un
 
 ### Lightweight (T0)
 
-Implement → verify (build/typecheck) → one-line note in chat. No artifacts, no gates.
+Implement → verify (build/typecheck) → quality pass (inline, changed files only, using the
+`refactor-changed-code` skill) → re-verify → one-line note in chat. No artifacts, no gates.
 
 ### Standard (T1)
 
@@ -58,9 +59,14 @@ Implement → verify (build/typecheck) → one-line note in chat. No artifacts, 
    `design-implementation-flows` skill. No source changes before the file exists.
 8. **Implement** in task order. No silent reordering.
 9. **Verify** (§10).
-10. **Final summary** — results, verification evidence, deviations, updated flows, remaining
-    risks. If a deviation or risk escalation occurred, promote to Full and run GATE 4.
-11. **Knowledge** — `.ai/knowledge/features/<slug>/README.md` + `full-flow.md`; update
+10. **Quality pass** → `.ai/work/<slug>/quality-pass.md`. Load `refactor-changed-code`: audit
+    every changed file; apply behavior-preserving refactors only inside approved scope; re-run
+    the mode's verification (§10). If behavior, public API/schema, dependency, a new file, or an
+    out-of-scope edit is needed, stop and re-gate. Record the pass with `quality-pass.md`.
+11. **Final summary** — results, verification evidence, deviations, updated flows, remaining
+    risks, including the quality-pass record and post-pass re-verification. If a deviation or
+    risk escalation occurred, promote to Full and run GATE 4.
+12. **Knowledge** — `.ai/knowledge/features/<slug>/README.md` + `full-flow.md`; update
     `architecture.md` / `decisions.md` when boundaries or decisions changed.
 
 ### Full Engineering (T2)
@@ -76,13 +82,19 @@ Implement → verify (build/typecheck) → one-line note in chat. No artifacts, 
 8. **Implement** fully after approval. No further stops unless one of: plan contradicts reality,
    data-destructive step, new dependency, or my approval scope is exceeded. Then stop with a
    3-line delta and resume on my word.
-9. **Verify** (§10) + `stress-test-implementation`.
-10. **GATE 4** → `.ai/work/<slug>/review.md`. Present implementation results, verification
-    evidence, deviations, updated implementation flows, remaining risks, knowledge artifacts.
-    Wait for explicit review before marking complete.
-11. **Knowledge** — full package: `README.md`, `full-flow.md`, `architecture.md`,
+9. **Verify** (§10).
+10. **Quality pass** → `.ai/work/<slug>/quality-pass.md`. Load `refactor-changed-code`: audit
+    every changed file; apply behavior-preserving refactors only inside approved scope; re-run
+    verification (§10). If behavior, public API/schema, dependency, a new file, or an
+    out-of-scope edit is needed, stop and re-gate. Record the pass with `quality-pass.md`.
+11. **Stress pass and flow reconciliation** — load `stress-test-implementation` on the final
+    post-pass code; reconcile `implementation-flows.md` against the code.
+12. **GATE 4** → `.ai/work/<slug>/review.md`. Present implementation results, verification
+    evidence, quality-pass record, stress findings, deviations, updated implementation flows,
+    remaining risks, knowledge artifacts. Wait for explicit review before marking complete.
+13. **Knowledge** — full package: `README.md`, `full-flow.md`, `architecture.md`,
     `decisions.md`. Update `map-critical-paths` and `index.md`.
-12. **Offer** (do not force) the `verify-ownership` check.
+14. **Offer** (do not force) the `verify-ownership` check.
 
 ### Gates
 
@@ -108,6 +120,17 @@ Rules:
   `/design-platform-core`) keep their internal phase gates. They are intentional exceptions to
   the day-to-day mode table, not a second workflow.
 
+### Greenfield phases
+
+`/build-minimum-system`, `/build-large-system` (+ phase files), and `/design-platform-core` keep
+their own phase approvals. Any phase whose implementation tasks create or modify code, tests,
+migrations, or executable config ends with the **Quality pass** (`refactor-changed-code`) after
+its tests/checks pass and before its approval/Quality Gate. Record one
+`.ai/work/<build-slug>/quality-pass/phase-NN[-<tier>].md` per code-bearing phase (per tier when a
+phase builds tiers; the tier may be a label such as vertical-slice or tier-1), using the
+`quality-pass.md` template. Design/documentation-only phases (phases 01–10 of the large-system
+build and design-only phases in the other files) are exempt and state why.
+
 ---
 
 ## 3. Implementation flow design
@@ -117,6 +140,9 @@ Rules:
   flowchart plus the primary failure path). Pure refactor/rename with identical behavior is the
   only exception; state why.
 - **Lightweight:** never. Do not generate diagrams for boilerplate.
+- **Quality pass:** the pass is behavior-preserving. A behavior change requires GATE 2 re-approval
+  and updated flows; a move/rename without behavior change updates `file:line` references so the
+  flows still match the code.
 
 The file `.ai/work/<slug>/implementation-flows.md` contains: feature execution flow, component
 interactions, API request/response flow, data transformation, business logic, dependencies,
@@ -165,6 +191,10 @@ High-risk paths: transactions, concurrency, authz, security, data consistency, e
 integrations, critical business invariants. These get deeper verification and diagrams that
 explain the execution path. Do not force diagrams on boilerplate CRUD or documentation.
 
+Review validates `.ai/work/<slug>/quality-pass.md` (or greenfield phase records) against the
+actual diff. Missing or invalid quality-pass evidence for a Standard/Full change or a code-bearing
+greenfield phase is a MUST_FIX finding; review stays read-only.
+
 ---
 
 ## 6. Context recovery
@@ -175,11 +205,12 @@ When resuming an interrupted session:
 2. Read `.ai/work/<slug>/plan.md`.
 3. Read `.ai/work/<slug>/tasks.md`.
 4. Read `.ai/work/<slug>/implementation-flows.md` if present.
-5. Inspect actual repository state: `git status`, `git diff`, `git log`.
-6. Verify completed work against task acceptance criteria and actual code/tests.
-7. Identify pending tasks and dependencies.
-8. Check whether approved decisions have changed; if so, re-gate.
-9. Resume from the last verified checkpoint.
+5. Read `.ai/work/<slug>/quality-pass.md` (or greenfield `quality-pass/phase-NN*.md`) if present.
+6. Inspect actual repository state: `git status`, `git diff`, `git log`.
+7. Verify completed work against task acceptance criteria and actual code/tests.
+8. Identify pending tasks and dependencies.
+9. Check whether approved decisions have changed; if so, re-gate.
+10. Resume from the last verified checkpoint.
 
 Never trust task status without checking the implementation. Knowledge documentation
 (`README.md`, `full-flow.md`) is also a context-recovery resource.
@@ -247,6 +278,7 @@ presented at that gate.
 10. Read `.env*`, credentials, secrets, or Terraform state. Ever.
 11. Invent system behavior to complete a diagram or a knowledge file.
 12. Mark a gate passed without explicit human approval.
+13. Call a behavior change a refactor.
 
 ---
 
@@ -270,7 +302,10 @@ Rules:
 - **GAP** (used by `stress-test-implementation`) means nothing covers it and the risk is real.
 - If the top untested risk is material, say so before I ask.
 - Verification is mode-tiered: Lightweight → build/typecheck; Standard → plus targeted tests;
-  Full → plus the full suite and the `stress-test-implementation` failure-mode pass.
+  Full → plus the full suite. Standard/Full then run the **Quality pass** and re-verify; Full
+  adds the `stress-test-implementation` failure-mode pass on the final post-pass code.
+- After the quality pass, re-run the mode's verification commands and quote the results; a green
+  pre-pass run does not cover post-pass code.
 
 ---
 
@@ -284,6 +319,8 @@ Per-project store, additive, never duplicating:
   plan.md                        # approved engineering decisions
   tasks.md                       # execution plan
   implementation-flows.md        # pre-code visual design
+  quality-pass.md                # post-test quality pass (Standard/Full)
+  quality-pass/                  # greenfield: phase-NN[-<tier>].md per code-bearing phase
   review.md                      # Gate 4 evidence
 
 .ai/knowledge/
@@ -341,6 +378,7 @@ Templates live in `~/.config/opencode/templates/knowledge/` and
 | Follow a path through code | `trace-execution-flow` skill |
 | Find how something is done elsewhere | `locate-code-patterns` skill |
 | Check a change against conventions | `validate-architecture` skill |
+| Audit and refactor changed code after tests pass | `refactor-changed-code` skill |
 | Design pre-code execution flows | `design-implementation-flows` skill |
 | Bug with unknown cause | `diagnose-bug-root-cause` → `apply-targeted-fix` → `verify-bug-regression` |
 | Rank what deserves my attention | `map-critical-paths` skill |

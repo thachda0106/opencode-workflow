@@ -328,3 +328,97 @@ stops are honored; that remains the runtime risk in §8.4.
 - **Untested risk:** a real Full-mode session has not been run end-to-end through Gates 1–4 after
   installation; the first real feature will be the gate-discipline test. Restart OpenCode before relying on the new
   skills/commands.
+
+---
+
+## 9. Post-implementation quality pass validation — 2026-12-22
+
+Feature: mandatory quality pass after verify on every code/test-producing workflow. Baseline
+before edits: `python scripts/verify.py` → 13 pass · 0 warn · 0 fail (142 in sync).
+
+### 9.1 Structural validation
+
+```
+$ python scripts/verify.py
+PASS commands  25 commands have descriptions; gate policy checked
+PASS contract  tier model, epistemic labels, knowledge templates present
+PASS quality   12 code workflows + review reference the quality pass
+PASS refs      14 skill/agent cross-references resolve
+PASS refs      context/ references are conditional or absent
+PASS skills    16 skills schema-valid
+WARN parity    stale in dest: ... (19 detail lines)
+WARN parity    123 in sync · 2 not installed · 19 stale (dest: C:\Users\ICD\.config\opencode)
+13 pass · 20 warn · 0 fail
+```
+
+The 20 warnings are all parity: 19 `WARN parity stale in dest:` detail lines for modified files
+in scope (1 `AGENTS.md`, 13 commands, 4 skills, 1 review template) + 1 parity summary line. The
+`2 not installed` are the new `skills/refactor-changed-code/SKILL.md` and
+`prompts/templates/quality-pass.md`. No other warning or failure remains.
+
+```
+$ OPENCODE_CONFIG_DIR=C:/temp/opencode/quality-pass-verify-20261222 bash scripts/install.sh
+installed/updated: 144 · unchanged: 0 · backed up: 0
+
+$ OPENCODE_CONFIG_DIR=C:/temp/opencode/quality-pass-verify-20261222 python scripts/verify.py
+14 pass · 0 warn · 0 fail
+
+# idempotence: second install into same sandbox
+$ OPENCODE_CONFIG_DIR=C:/temp/opencode/quality-pass-verify-20261222 bash scripts/install.sh
+installed/updated: 0 · unchanged: 144 · backed up: 0
+
+$ bash scripts/install.sh --dry-run
+installed/updated: 21 · unchanged: 123 · backed up: 0
+```
+
+Post-review fixes (independent review: APPROVED_WITH_COMMENTS, 0 MUST_FIX, 5 SHOULD/OPTIONAL):
+`design-platform-core` artifact path aligned to `quality-pass/phase-05.md`; stale flow/knowledge
+line refs recomputed; `check_quality_phase` extended to all 8 template fields, the review
+`MUST_FIX` row, and greenfield closure minimums; parity wording made exact; Phase 9 wording and
+tier-label rule aligned. Re-verified: default `13 pass · 20 warn · 0 fail`; sandbox
+`14 pass · 0 warn · 0 fail` (`0/144` final sync); dry-run `21 / 123`.
+
+### 9.2 Workflow walkthroughs (spec-level)
+
+| Scenario | Mode / rule | Quality pass placement | Artifact | Re-verify |
+|----------|-------------|------------------------|----------|-----------|
+| Trivial bug fix | Lightweight (T0), 0 gates | inline, changed files only | none | typecheck + build |
+| Normal feature | Standard (T1), G1–G3 | after Verify, before final summary | `.ai/work/<slug>/quality-pass.md` | targeted tests + typecheck/lint |
+| Complex change | Full (T2), G1–G4 | after Verify, before `stress-test-implementation`/flow reconcile/Gate 4 | `.ai/work/<slug>/quality-pass.md`; review validates and missing = MUST_FIX | full suite + stress pass on final code |
+| Greenfield build | `build-minimum` 5–9; `phases-11-20` 12–20; `phases-21-30` 21–24, 26–27, 29–30; `design-platform-core` Phase 5 | before each phase approval/Quality Gate; per tier where tiered | `.ai/work/<build-slug>/quality-pass/phase-NN[-<tier>].md` (design-platform-core → `quality-pass/phase-05.md`) | phase checks/tests |
+| Context recovery | resume | reads `quality-pass.md` (or greenfield records) after flows | — | verify before resuming |
+
+Design/documentation-only phases (`phases-01-10`, Phase 11 ADRs/PoCs, `build-minimum` 1–4)
+are exempt; Phases 25/28 get the pass only when they change code or executable config.
+
+### 9.3 Failure-mode pass (`stress-test-implementation`, 10 surfaces)
+
+| # | Surface | Scenario | Evidence | Status |
+|---|---------|----------|----------|--------|
+| 1 | Transaction boundary | N/A — no runtime transaction/state | docs/config/Python-only diff | N/A |
+| 2 | Concurrency | No shared runtime state; installer copies sequentially | `scripts/install.sh:54-69` | ASSUMED (existing installer) |
+| 3 | Retry / timeout | No outbound call; verifier is local synchronous | `scripts/verify.py` | N/A |
+| 4 | Idempotency | Re-run install and verify | sandbox re-run: `installed/updated: 0 · unchanged: 144`; default verify same output | VERIFIED |
+| 5 | Partial failure | Interrupted install could mix files | skills copied before commands (`install.sh:54-65`); parity detects; re-run completes | ASSUMED |
+| 6 | External dependency | None added; no package/config change | config check PASS; `opencode.json` unchanged | VERIFIED |
+| 7 | Data evolution | No schema; old workflow stays active until install | config check PASS; no migration | VERIFIED |
+| 8 | Authorization | N/A runtime; permission matrix untouched; skill inherits denies | `git status`; config check PASS | VERIFIED |
+| 9 | Observability | New check visible in verifier output | `PASS quality 12 code workflows + review reference the quality pass` | VERIFIED |
+| 10 | Resource bounds | Verifier scans local Markdown/Python; install copies 144 files | sandbox install/verify completed | ASSUMED (small local workload) |
+
+Top untested risks:
+
+1. Live-session adherence to the prompt-driven quality pass (impact: phase skipped and old review
+   cost returns; cheapest mitigation: first real Standard/Full session, review record at Gate 4).
+2. Live config not synced (impact: sessions keep old workflow; mitigation: `install.sh` + restart).
+3. Model follows the record shape without honest per-dimension outcomes (impact: rubber-stamp;
+   mitigation: `review-implemented-files` cross-checks record vs diff; missing = MUST_FIX).
+
+Verdict: merge · live install is the follow-up user action.
+
+### 9.4 What is verified vs assumed
+
+- **Verified:** schema/contract/quality checks, template fields, skill references, 0 fail in
+  sandbox with parity, installer idempotence, grep coverage across all 12 workflows + review.
+- **Assumed:** prompt-driven adherence in a live session; interrupted-install recovery path.
+- **Untested risk:** no real Standard/Full session has run the quality pass after installation.

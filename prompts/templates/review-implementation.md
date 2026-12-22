@@ -17,7 +17,7 @@ Verdict: APPROVED | APPROVED_WITH_COMMENTS | CHANGES_REQUESTED
 Severity: MUST_FIX | SHOULD_FIX | OPTIONAL
 Evidence: CONFIRMED | LIKELY | QUESTION
 
-## Plan / task / flow compliance
+## Plan / task / flow / quality compliance
 
 | Item | Status | Evidence |
 |------|--------|----------|
@@ -26,6 +26,7 @@ Evidence: CONFIRMED | LIKELY | QUESTION
 | Every approved task implemented or deferred | pass/fail | |
 | Implementation flows match code | pass/fail | |
 | Diagrams updated `[P]` → `[V]` where verified | pass/fail | |
+| Quality pass recorded, behavior-preserving, in scope (missing/invalid = MUST_FIX) | pass/fail | |
 
 ## Deviations
 
@@ -60,6 +61,7 @@ Evidence: CONFIRMED | LIKELY | QUESTION
 - [ ] Results reviewed
 - [ ] Verification evidence reviewed
 - [ ] Deviations accepted or rejected
+- [ ] Quality-pass evidence reviewed (artifact or greenfield record)
 - [ ] Flows updated
 - [ ] Knowledge links present
 - [ ] Remaining risks accepted

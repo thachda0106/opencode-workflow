@@ -71,6 +71,21 @@ After optimization:
 - Compare before/after metrics
 - Run regression tests
 
+---
+
+## 6 · QUALITY PASS
+
+After verification passes, before review:
+
+- Load `refactor-changed-code`; audit every changed file (and changed test/benchmark files) for
+  dead code, duplication, naming, boundaries, error handling, test quality, comments, and style.
+- Apply behavior-preserving cleanup only inside approved scope. The pass makes no new
+  optimizations and does not change behavior; stop and re-gate on any semantic change.
+- Re-measure the path, compare metrics, and re-run regression tests and typecheck/lint; quote
+  the results.
+- Standard/Full: write `.ai/work/<slug>/quality-pass.md` using `prompts/templates/quality-pass.md`
+  (≤60 lines). Lightweight: inline pass, no artifact.
+
 ## Critical Rules
 
 - **No evidence = no optimization**

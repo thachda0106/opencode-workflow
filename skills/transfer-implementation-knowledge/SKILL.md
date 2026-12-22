@@ -8,9 +8,9 @@ metadata:
 
 # Skill: transfer-implementation-knowledge
 
-Convert an implementation into understanding. Write from the diff, the code, and the verified
-flows — not from the plan. Plans describe intent; the package must describe what is actually on
-disk.
+Convert an implementation into understanding. Write from the final diff (after the quality pass),
+the code, the verified flows, and the pass record — not from the plan. Plans describe intent; the
+package must describe what is actually on disk.
 
 ## When to use
 
@@ -26,9 +26,10 @@ implementation.
 1. The diff: `git diff HEAD` or `git diff origin/main...HEAD` — authoritative.
 2. `.ai/work/<slug>/plan.md` and `tasks.md` — approved decisions and task mapping.
 3. `.ai/work/<slug>/implementation-flows.md` — pre-code design and deviations.
-4. The entry points the diff touches; read the full function, not just the hunk.
-5. Test output actually observed in this session.
-6. Existing `.ai/knowledge/features/<slug>/` — update, never duplicate.
+4. `.ai/work/<slug>/quality-pass.md` if present — post-test cleanup and deferred items.
+5. The entry points the diff touches; read the full function, not just the hunk.
+6. Test output actually observed in this session.
+7. Existing `.ai/knowledge/features/<slug>/` — update, never duplicate.
 
 ## Output package
 

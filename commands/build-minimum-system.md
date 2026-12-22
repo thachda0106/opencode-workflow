@@ -106,6 +106,22 @@ graph TD
 
 ---
 
+## Quality Pass Rule
+
+Any phase whose implementation tasks create or modify code, tests, migrations, or executable
+config ends with the **Quality pass** (`refactor-changed-code` skill) after its tests/checks pass
+and before its approval/quality gate. Record
+`.ai/work/<build-slug>/quality-pass/phase-NN[-<tier>].md` from `prompts/templates/quality-pass.md`
+(≤60 lines) per code-bearing phase (per tier where a phase builds tiers). Re-run the phase's
+tests/checks after the pass. Behavior changes stop and return to implementation/plan;
+out-of-scope edits, new files, or new dependencies require re-approval.
+
+Code-bearing phases in this workflow: Phases 5, 6, 7 (per vertical slice and tier), 8, and 9
+when it changes code or executable config. Phases 1–4 are design/documentation-only and are
+exempt.
+
+---
+
 ## Timeline Estimates
 
 | Phase | Solo Developer | Small Team (2-3) |
@@ -653,6 +669,8 @@ Build bottom-up.
 
 CI/CD Pipeline (Phase 6) automates the build and deploy process for the skeleton.
 
+Quality Pass — `refactor-changed-code` → re-verify tests/checks → `.ai/work/<build-slug>/quality-pass/phase-05.md`
+
 ### 🛑 APPROVAL GATE → 🧪 Quality Gate → Tests pass, coverage met, `docker-compose up` works
 
 ---
@@ -726,6 +744,8 @@ Set up continuous integration that runs on every push, and a deployment pipeline
 
 Build (Phase 7) uses the pipeline to deploy the vertical slice and subsequent services.
 
+Quality Pass — `refactor-changed-code` → re-verify pipeline checks → `.ai/work/<build-slug>/quality-pass/phase-06.md`
+
 ### 🛑 APPROVAL GATE → 🧪 Quality Gate → Pipeline green, staging deploy works
 
 ---
@@ -774,6 +794,14 @@ Prove ONE complete flow works end-to-end first (vertical slice), then build out 
    - Data migration scripts for seed/existing data
    - Backward compatibility rules (add columns, never remove)
 
+4. **Quality Pass (per tier)**
+   - After each tier's tests pass, load `refactor-changed-code` and audit every file changed in
+     that tier; apply behavior-preserving refactors only inside the approved scope; re-run the
+     tier's tests.
+   - Record `.ai/work/<build-slug>/quality-pass/phase-07-vertical-slice.md` and
+     `phase-07-tier-1.md` … `phase-07-tier-4.md` (≤60 lines each) before the phase gate. The
+     vertical-slice pass runs before staging sign-off.
+
 ## 📤 Output (Artifact)
 
 `docs/07-build-implementation.md` + actual service code:
@@ -791,6 +819,7 @@ Prove ONE complete flow works end-to-end first (vertical slice), then build out 
 | API responses conform to OpenAPI specs | Validated |
 | All database migrations versioned and repeatable | Tested |
 | CI passes for all services | Green |
+| Quality pass recorded per vertical slice and tier (`.ai/work/<build-slug>/quality-pass/phase-07-*.md`); re-verified | Verified |
 
 ## 🧠 What to Pay Attention To
 
@@ -819,6 +848,8 @@ Horizontal (DON'T):                 Vertical (DO THIS):
 ## Connection to Next Phase
 
 Observability (Phase 8) instruments the running services with logs, metrics, and traces.
+
+Quality Pass — `refactor-changed-code` per vertical slice/tier → re-verify tier tests → `.ai/work/<build-slug>/quality-pass/phase-07-*.md`
 
 ### 🛑 APPROVAL GATE → 🧪 Quality Gate → Vertical slice in staging, CI green for all services
 
@@ -915,6 +946,8 @@ Make the system **visible** (you can see what's happening), **measurable** (you 
 ## Connection to Next Phase
 
 Deploy (Phase 9) launches the observable, hardened system to production.
+
+Quality Pass — `refactor-changed-code` → re-verify checks → `.ai/work/<build-slug>/quality-pass/phase-08.md`
 
 ### 🛑 APPROVAL GATE → 🚀 Launch Gate → Production readiness checklist all GREEN
 
@@ -1014,6 +1047,8 @@ Ship to production, stabilize for 1-2 weeks, establish operational practices, an
 ## Connection to Next Cycle
 
 Phase 9 output feeds back to Phase 1 of the next iteration. The system enters a continuous cycle of operate → learn → improve → build.
+
+Quality Pass — `refactor-changed-code` for code/config changes → re-verify → `.ai/work/<build-slug>/quality-pass/phase-09.md`
 
 ### 🛑 APPROVAL GATE → 📋 Document Review → Review stabilization report + v2 roadmap
 

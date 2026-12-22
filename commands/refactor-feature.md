@@ -79,3 +79,19 @@ After refactoring:
 - Run tests to verify behavior unchanged
 - Run type check and lint
 - Verify no regressions
+
+---
+
+## 6 · QUALITY PASS
+
+After verification passes, audit the refactor output before review:
+
+- Load `refactor-changed-code`; audit every changed file (and changed test files) for leftover
+  dead code, duplication, naming, layer boundaries, error handling, test quality, comments, and
+  style.
+- Apply behavior-preserving cleanup only inside approved scope; the refactor must stay
+  behavior-identical. This is the final audit of the refactor, distinct from the planned
+  `refactor-feature` workflow itself.
+- Re-run tests, typecheck, and lint; quote the results.
+- Standard/Full: write `.ai/work/<slug>/quality-pass.md` using `prompts/templates/quality-pass.md`
+  (≤60 lines). Lightweight: inline pass, no artifact.

@@ -19,7 +19,8 @@ Scope lock: src/orders/**; not touching payments.
 Re-tier point: the fix needs a migration or touches authz.
 ```
 
-- Lightweight (T0): ≤2 files, localized, no critical surface → direct fix, verify, one-line note.
+- Lightweight (T0): ≤2 files, localized, no critical surface → direct fix, verify, inline quality
+  pass, one-line note.
 - Standard (T1): one module, 2–6 files → Gates 1–3.
 - Full (T2): authz, money, transaction, migration, concurrency, external contract, >6 files, or
   >1 module → Gates 1–4.
@@ -81,20 +82,38 @@ changes before it exists.
 - Match existing code style and patterns.
 - Add a regression test that fails before the fix and passes after it.
 - Update callers if a signature changes.
-- No unrelated refactoring, formatting sweeps, or dependency bumps.
+- No unrelated refactoring, formatting sweeps, or dependency bumps. Cleanup of touched code
+  happens only in the post-verify quality pass (§7).
 
 ## 6 · VERIFY
 
 - Reproduce the original bug scenario; confirm it is fixed.
 - Run the regression test.
 - Run targeted tests, then the project's typecheck/lint/build.
-- Full mode: full suite + `stress-test-implementation`.
+- Full mode: run the full suite, then run `stress-test-implementation` and flow reconciliation
+  after the quality pass (§7), before review.
 - Report `not run` for anything that could not run; never report it as passed.
 
-## 7 · REVIEW AND KNOWLEDGE
+## 7 · QUALITY PASS
 
-- Standard: final summary with verification evidence, deviations, remaining risks.
-- Full: write `.ai/work/<slug>/review.md`; wait for `APPROVE GATE 4`.
+After verification is green and before review:
+
+- Load `refactor-changed-code`; audit the changed files and changed regression test files. Use
+  `validate-architecture` for project rules and `locate-code-patterns` for the reference shape.
+- Apply behavior-preserving cleanup only inside approved scope; keep the regression test green;
+  never weaken or alter assertions.
+- Stop and re-gate on behavior change, new file, dependency, public API/schema change, or
+  out-of-scope edit.
+- Re-run reproduction, regression test, targeted tests, and typecheck/lint; quote the results.
+- Standard/Full: write `.ai/work/<slug>/quality-pass.md` using `prompts/templates/quality-pass.md`
+  (≤60 lines). Lightweight: inline pass, no artifact.
+
+## 8 · REVIEW AND KNOWLEDGE
+
+- Standard: final summary with verification evidence, quality-pass record, post-pass
+  re-verification, deviations, remaining risks.
+- Full: write `.ai/work/<slug>/review.md`; include the quality-pass record and stress findings,
+  and wait for `APPROVE GATE 4`. Missing/invalid quality-pass evidence is MUST_FIX.
 - Standard knowledge: `.ai/knowledge/features/<slug>/README.md` + `full-flow.md` when behavior
   changed; otherwise a short note.
 - Full knowledge: all four package files.

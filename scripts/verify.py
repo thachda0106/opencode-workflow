@@ -170,6 +170,8 @@ def check_contract() -> None:
             add("FAIL", "contract", f"templates/knowledge/{f} missing")
     if not (ROOT / "prompts" / "templates" / "implementation-flows.md").exists():
         add("FAIL", "contract", "prompts/templates/implementation-flows.md missing")
+    if not (ROOT / "prompts" / "templates" / "quality-pass.md").exists():
+        add("FAIL", "contract", "prompts/templates/quality-pass.md missing")
     if not (ROOT / "scripts" / "install.sh").exists():
         add("FAIL", "contract", "scripts/install.sh missing")
     add("PASS", "contract", "tier model, epistemic labels, knowledge templates present")
@@ -183,6 +185,7 @@ def check_workflow_contract() -> None:
         ".ai/work/", "implementation-flows.md", "full-flow.md",
         "design-implementation-flows", "Context recovery",
         "Level 1", "Level 2", "Level 3",
+        "Quality pass", "quality-pass.md", "refactor-changed-code",
     )
     missing = [t for t in tokens if t not in text]
     if missing:
@@ -219,6 +222,92 @@ def check_workflow_contract() -> None:
         add("FAIL", "workflow", f"ai-workflow.md missing gates: {missing_gates}")
     else:
         add("PASS", "workflow", "ai-workflow.md carries the four-gate lifecycle")
+
+
+QUALITY_PASS_COMMANDS = (
+    "ai-workflow",
+    "create-feature",
+    "fix-bug",
+    "refactor-feature",
+    "add-api-integration",
+    "add-tests",
+    "optimize-performance",
+    "build-minimum-system",
+    "build-large-system",
+    "build-large-system-phases-11-20",
+    "build-large-system-phases-21-30",
+    "design-platform-core",
+)
+
+
+QUALITY_PASS_FIELDS = (
+    "baseline verification",
+    "files audited",
+    "dimension outcomes",
+    "changes applied",
+    "considered, not changed",
+    "re-verification after pass",
+    "coverage and assumptions",
+    "residual risks",
+)
+
+GREENFIELD_PASS_MIN = {
+    "build-minimum-system": 5,
+    "build-large-system-phases-11-20": 9,
+    "build-large-system-phases-21-30": 10,
+    "design-platform-core": 1,
+}
+
+
+def check_quality_phase() -> None:
+    problems: list[str] = []
+    skill = ROOT / "skills" / "refactor-changed-code" / "SKILL.md"
+    template = ROOT / "prompts" / "templates" / "quality-pass.md"
+    review_template = ROOT / "prompts" / "templates" / "review-implementation.md"
+    if not skill.exists():
+        problems.append("skills/refactor-changed-code/SKILL.md missing")
+    if not template.exists():
+        problems.append("prompts/templates/quality-pass.md missing")
+    else:
+        body = template.read_text(encoding="utf-8", errors="replace").lower()
+        for field in QUALITY_PASS_FIELDS:
+            if field not in body:
+                problems.append(f"quality-pass template missing field: {field}")
+    if not review_template.exists():
+        problems.append("prompts/templates/review-implementation.md missing")
+    else:
+        rbody = review_template.read_text(encoding="utf-8", errors="replace").lower()
+        if "quality pass" not in rbody or "must_fix" not in rbody:
+            problems.append("review template missing quality-pass MUST_FIX compliance row")
+    for stem in QUALITY_PASS_COMMANDS:
+        f = ROOT / "commands" / f"{stem}.md"
+        if not f.exists():
+            problems.append(f"{stem} (file missing)")
+            continue
+        text = f.read_text(encoding="utf-8", errors="replace")
+        low = text.lower()
+        if "refactor-changed-code" not in text:
+            problems.append(f"{stem} (skill ref)")
+        if "quality pass" not in low and "quality-pass" not in low:
+            problems.append(f"{stem} (pass step)")
+    for stem, min_count in GREENFIELD_PASS_MIN.items():
+        f = ROOT / "commands" / f"{stem}.md"
+        if not f.exists():
+            problems.append(f"{stem} (file missing)")
+            continue
+        count = f.read_text(encoding="utf-8", errors="replace").lower().count("quality pass")
+        if count < min_count:
+            problems.append(f"{stem} (greenfield closures {count} < {min_count})")
+    review = ROOT / "commands" / "review-implemented-files.md"
+    if not review.exists():
+        problems.append("review-implemented-files (file missing)")
+    elif "quality-pass.md" not in review.read_text(encoding="utf-8", errors="replace").lower():
+        problems.append("review-implemented-files (quality-pass.md)")
+    if problems:
+        add("FAIL", "quality", "; ".join(problems))
+    else:
+        add("PASS", "quality",
+            f"{len(QUALITY_PASS_COMMANDS)} code workflows + review reference the quality pass")
 
 
 def _strip_jsonc(text: str) -> str:
@@ -314,8 +403,8 @@ def check_parity() -> None:
 def main() -> int:
     strict = "--strict" in sys.argv
     for fn in (check_skills, check_agents, check_commands, check_dead_refs,
-               check_skill_refs, check_contract, check_workflow_contract, check_config,
-               check_context_refs, check_parity):
+               check_skill_refs, check_contract, check_workflow_contract, check_quality_phase,
+               check_config, check_context_refs, check_parity):
         fn()
 
     order = {"FAIL": 0, "WARN": 1, "PASS": 2}

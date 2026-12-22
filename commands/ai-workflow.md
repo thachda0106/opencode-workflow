@@ -1,5 +1,5 @@
 ---
-description: Master engineering-ownership workflow — classify, investigate, plan, approve, task, design flows, implement, verify, review, transfer knowledge
+description: Master engineering-ownership workflow — classify, investigate, plan, approve, task, design flows, implement, verify, quality pass, review, transfer knowledge
 ---
 
 # AI Workflow — Engineering Ownership Lifecycle
@@ -14,11 +14,12 @@ CLASSIFY
   → PLAN        → plan.md       → GATE 2
   → TASKS       → tasks.md      → GATE 3
   → FLOWS       → implementation-flows.md
-  → IMPLEMENT → VERIFY
+  → IMPLEMENT → VERIFY → QUALITY PASS → RE-VERIFY
   → GATE 4 (Full; Standard on deviation) → KNOWLEDGE → COMPLETE
 ```
 
-Lightweight (T0) short-circuits to IMPLEMENT → VERIFY → one-line note.
+Lightweight (T0) short-circuits to IMPLEMENT → VERIFY → QUALITY PASS (inline) → RE-VERIFY →
+one-line note.
 
 ---
 
@@ -131,26 +132,53 @@ npm run build
 |------|---------|
 | Lightweight | typecheck + build |
 | Standard | + targeted tests |
-| Full | + full suite, + `stress-test-implementation` pass |
+| Full | + full suite |
+
+Standard and Full then run the quality pass (§7) and re-verify with the same commands. Full mode
+runs `stress-test-implementation` on the final post-pass code and reconciles
+`implementation-flows.md` before Gate 4.
 
 A failing check is reported, not explained away. A check that could not run is reported as
 `not run`, never as `passed`.
 
 ---
 
-## 7 · REVIEW
+## 7 · QUALITY PASS
+
+After verification is green and before review/Gate 4, run the quality pass.
+
+- Load `refactor-changed-code`; audit every changed file (and changed test files) against its
+  dimensions. Use `validate-architecture` for project rules and `locate-code-patterns` for the
+  reference pattern.
+- Apply behavior-preserving refactors only inside the approved scope. Never weaken, delete, or
+  alter existing assertions. If touched logic is untested, strengthen/add tests in changed test
+  files or defer that path as ASSUMED.
+- Stop and re-gate on: behavior change, public API/schema/config-key/dependency change, new
+  file, or out-of-scope edit. Record out-of-scope items under "Considered, not changed".
+- Re-run the mode's verification commands and quote the results; a green pre-pass run does not
+  cover post-pass code.
+- Standard/Full write `.ai/work/<slug>/quality-pass.md` using `prompts/templates/quality-pass.md`
+  (≤60 lines). Lightweight runs the pass inline with no artifact. Greenfield code-bearing phases
+  record `.ai/work/<build-slug>/quality-pass/phase-NN[-<tier>].md` before the phase gate.
+- If code moved, update `file:line` references in `implementation-flows.md`.
+
+---
+
+## 8 · REVIEW
 
 **Full:** write `.ai/work/<slug>/review.md` and present Gate 4: results, verification evidence,
-deviations, updated flows, remaining risks, knowledge links. Wait for explicit `APPROVE GATE 4`.
+quality-pass record, stress findings, deviations, updated flows, remaining risks, knowledge
+links. Wait for explicit `APPROVE GATE 4`. Missing or invalid quality-pass evidence is a MUST_FIX
+finding; review stays read-only.
 
-**Standard:** present a final summary. If a deviation occurred or risk escalated, promote to Full
-and run Gate 4.
+**Standard:** present a final summary including the quality-pass record and post-pass
+re-verification. If a deviation occurred or risk escalated, promote to Full and run Gate 4.
 
 **Lightweight:** one-line summary.
 
 ---
 
-## 8 · KNOWLEDGE
+## 9 · KNOWLEDGE
 
 | Mode | Output |
 |------|--------|
@@ -163,12 +191,12 @@ offers `/ownership-check` once.
 
 ---
 
-## 9 · CONTEXT RECOVERY
+## 10 · CONTEXT RECOVERY
 
 When resuming:
 
 1. Read `.ai/work/<slug>/scratchpad.md`, `plan.md`, `tasks.md`, `implementation-flows.md`,
-   `review.md` in that order.
+   `quality-pass.md` (or greenfield `quality-pass/phase-NN*.md`), `review.md` in that order.
 2. Read the feature package `README.md` and `full-flow.md` if they exist.
 3. Inspect `git status`, `git diff`, `git log`.
 4. Verify completed tasks against acceptance criteria and actual code/tests. Never trust status
@@ -199,6 +227,7 @@ If a line has nothing to report, write `none` — an empty line reads as an omis
 | Investigation and decisions in one file | hypotheses became decisions | `scratchpad.md` and `plan.md` are separate, separately approved |
 | No execution contract | tasks drifted from the plan | `tasks.md` maps every task to a plan decision |
 | Code before system understanding | developer read code to learn the design | `implementation-flows.md` exists before code |
+| No cleanup after tests | quality issues reached review | Quality pass after verify; Standard/Full artifact |
 | Review without a failure model | green tests were treated as proof | evidence labels + stress pass + Gate 4 |
 
 The invariant: **the risky decision is approved by a human before code exists, and the final

@@ -91,15 +91,33 @@ Implement in task order. No silent reordering.
 - Unit tests: service rules, including one failure path per rule.
 - Integration test: the endpoint against the real database (or the project's standard substitute).
 - Run: typecheck · lint · targeted tests · full suite.
-- Full mode: load `stress-test-implementation` and reconcile the implementation flows.
+- Full mode: `stress-test-implementation` and flow reconciliation run after the quality pass
+  (§7), before Gate 4.
 
-## 7 · REVIEW
+## 7 · QUALITY PASS
 
-- Standard: final summary with verification evidence, deviations, updated flows, remaining risks.
-- Full: write `.ai/work/<slug>/review.md` and wait for `APPROVE GATE 4`.
+After tests pass and before review/Gate 4:
+
+- Load `refactor-changed-code`; audit every changed file (and changed test files). Use
+  `validate-architecture` for rules and `locate-code-patterns` for the reference shape.
+- Apply behavior-preserving refactors only inside approved scope; never weaken/alter assertions.
+  Untested logic: strengthen/add tests in changed test files or defer as ASSUMED.
+- Stop and re-gate on behavior change, public API/schema/dependency change, new file, or
+  out-of-scope edit.
+- Re-run typecheck, lint, targeted tests, and (Full) full suite; quote the results.
+- Standard/Full: write `.ai/work/<slug>/quality-pass.md` using `prompts/templates/quality-pass.md`
+  (≤60 lines). Lightweight: inline pass, no artifact. Full: then run
+  `stress-test-implementation` and reconcile `implementation-flows.md`.
+
+## 8 · REVIEW
+
+- Standard: final summary with verification evidence, quality-pass record, post-pass
+  re-verification, deviations, updated flows, remaining risks.
+- Full: write `.ai/work/<slug>/review.md` and wait for `APPROVE GATE 4`; include the
+  quality-pass record and stress findings. Missing/invalid quality-pass evidence is MUST_FIX.
 - If Standard deviates from the plan or risk escalates, promote to Full and run Gate 4.
 
-## 8 · KNOWLEDGE
+## 9 · KNOWLEDGE
 
 - Standard: `.ai/knowledge/features/<slug>/README.md` + `full-flow.md`.
 - Full: all four package files.
@@ -115,5 +133,6 @@ End with the completion block from `/ai-workflow`.
 - [ ] Matches the reference module's shape; no invented pattern
 - [ ] Invariants from §1 hold and are asserted by a test
 - [ ] Migration is backward compatible (or the incompatibility is stated explicitly)
+- [ ] Quality pass completed after verify; behavior preserved; re-verified; `.ai/work/<slug>/quality-pass.md` recorded (Standard/Full)
 - [ ] Failure modes answered with evidence labels
 - [ ] Knowledge package written; `.ai/knowledge/index.md` updated

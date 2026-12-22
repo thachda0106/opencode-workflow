@@ -46,5 +46,5 @@ Use after applying a fix (via `apply-targeted-fix`) to verify the fix works and 
 ## Non-Goals
 
 - Writing new tests (that is `test-engineer` agent's job)
-- Refactoring code
+- Refactoring code (the post-verification `refactor-changed-code` quality pass owns cleanup of changed code)
 - Performance benchmarking

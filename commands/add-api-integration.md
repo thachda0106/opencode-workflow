@@ -75,3 +75,18 @@ After implementation:
 - Test error scenarios (timeouts, 4xx, 5xx)
 - Test retry logic if applicable
 - Document the integration in project docs
+
+---
+
+## 6 · QUALITY PASS
+
+After testing passes, before review:
+
+- Load `refactor-changed-code`; audit every changed file (and changed test files) for dead code,
+  duplication, naming, boundary placement, error handling, types/validation, test quality,
+  comments, and style.
+- Apply behavior-preserving refactors only inside approved scope; never weaken or alter
+  assertions; stop and re-gate on behavior/API/dependency change, new file, or out-of-scope edit.
+- Re-run the unit/error/retry tests and typecheck/lint; quote the results.
+- Standard/Full: write `.ai/work/<slug>/quality-pass.md` using `prompts/templates/quality-pass.md`
+  (≤60 lines). Lightweight: inline pass, no artifact.

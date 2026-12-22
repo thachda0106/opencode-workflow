@@ -14,7 +14,7 @@ misbehaves" — and states plainly which answers are evidence and which are infe
 
 ## When to use
 
-- T2 change, before merge.
+- T2 change, before merge, on the final code after the `refactor-changed-code` quality pass.
 - Any change touching: a write path, a queue consumer, a webhook, a migration, an authz check,
   a retry/timeout, a cache.
 - When the engineer asks "what could go wrong here".

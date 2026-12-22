@@ -4,6 +4,18 @@ description: "Phases 21–30: Hardening → Launch → Operations → Evolution"
 
 # Phases 21–30: Harden → Launch → Operate → Evolve
 
+## Quality Pass Rule
+
+Any phase below whose implementation tasks create or modify code, tests, migrations, or
+executable config ends with the **Quality pass** (`refactor-changed-code` skill) after its
+tests/checks pass and before its gate. Record
+`.ai/work/<build-slug>/quality-pass/phase-NN[-<tier>].md` from `prompts/templates/quality-pass.md`
+(≤60 lines); re-run the phase checks after the pass. Behavior changes return to implementation;
+out-of-scope edits, new files, or dependencies require re-approval.
+
+Code-bearing phases: 21–24, 26–27, 29–30. Phases 25 (production readiness) and 28 (operations
+processes) add the pass only when they change code or executable config.
+
 ---
 
 # ═══════════════════════════════════════
@@ -73,6 +85,8 @@ Establish latency budgets, profile bottlenecks, create capacity model, optimize 
 
 ## 10. Connection to Next Phase
 DR (24) uses capacity model for failover sizing. Production Readiness (25) validates performance under load test.
+
+Quality Pass — `refactor-changed-code` → re-verify benchmarks/checks → `.ai/work/<build-slug>/quality-pass/phase-21.md`
 
 ### 🛑 APPROVAL GATE → 🏗️ Architecture Review → Review `21-performance-engineering.md`
 
@@ -145,6 +159,8 @@ Validate regulatory compliance, conduct Data Protection Impact Assessment (DPIA)
 
 ## 10. Connection to Next Phase
 Production Readiness (25) includes compliance sign-off as go/no-go gate. Operations (28) maintains compliance posture.
+
+Quality Pass — `refactor-changed-code` → re-verify compliance checks → `.ai/work/<build-slug>/quality-pass/phase-22.md`
 
 ### 🛑 APPROVAL GATE → 🔒 Security Review → Review `22-compliance-data-governance.md`
 
@@ -237,6 +253,8 @@ Runbook to test: [Link to runbook]
 ## 10. Connection to Next Phase
 DR (24) builds on chaos experiment results. Production Readiness (25) includes chaos test results as go/no-go criterion.
 
+Quality Pass — `refactor-changed-code` → re-verify experiment scripts/checks → `.ai/work/<build-slug>/quality-pass/phase-23.md`
+
 ### 🛑 APPROVAL GATE → 🏗️ Architecture Review → Review `23-chaos-engineering.md`
 
 ---
@@ -312,6 +330,8 @@ Example RTO/RPO matrix:
 
 ## 10. Connection to Next Phase
 Production Readiness (25) includes DR drill as go/no-go gate.
+
+Quality Pass — `refactor-changed-code` → re-verify replication/backup config → `.ai/work/<build-slug>/quality-pass/phase-24.md`
 
 ### 🛑 APPROVAL GATE → 🏗️ Architecture Review → Review `24-multi-region-dr.md`
 
@@ -395,6 +415,8 @@ Production readiness checklist with all items GREEN.
 ## 10. Connection to Next Phase
 Deployment (26) launches to production after ALL items GREEN.
 
+Quality Pass — `refactor-changed-code` only if this phase changes code/config → `.ai/work/<build-slug>/quality-pass/phase-25.md`
+
 ### 🛑 APPROVAL GATE → 🚀 Launch Gate → GO/NO-GO. All items must be GREEN.
 
 ---
@@ -455,6 +477,8 @@ Zero-downtime production launch with verified rollback.
 
 ## 9. Connection to Next Phase
 Stabilization (27) begins immediately after successful deployment.
+
+Quality Pass — `refactor-changed-code` → re-verify deploy scripts → `.ai/work/<build-slug>/quality-pass/phase-26.md`
 
 ### 🛑 APPROVAL GATE → 🚀 Launch Gate → System healthy for 2 hours. Launch confirmed.
 
@@ -541,6 +565,8 @@ Dedicated 2-week stabilization period with specific exit criteria. Ensure system
 
 ## 10. Connection to Next Phase
 Operations (28) begins when stabilization exit criteria are met.
+
+Quality Pass — `refactor-changed-code` → re-verify hotfix tests → `.ai/work/<build-slug>/quality-pass/phase-27.md`
 
 ### 🛑 APPROVAL GATE → 📋 Document Review → Stabilization exit criteria met.
 
@@ -633,6 +659,8 @@ Impact: [Users/revenue affected]
 ## 10. Connection to Next Phase
 SLO Review (29) uses operational data for optimization. Evolution (30) uses operational data for planning.
 
+Quality Pass — `refactor-changed-code` only if this phase changes code/config → `.ai/work/<build-slug>/quality-pass/phase-28.md`
+
 ### 🛑 APPROVAL GATE → 📋 Document Review → Operations processes verified.
 
 ---
@@ -711,6 +739,8 @@ IF error_budget exhausted → Feature freeze, fix reliability first
 
 ## 10. Connection to Next Phase
 Evolution (30) uses SLO data and optimization backlog for architecture evolution planning.
+
+Quality Pass — `refactor-changed-code` → re-verify optimization checks → `.ai/work/<build-slug>/quality-pass/phase-29.md`
 
 ### 🛑 APPROVAL GATE → 📋 Document Review → SLO review process established.
 
@@ -804,5 +834,7 @@ Evolution feeds back into Discovery. The cycle continues:
 ```
 Operate (28) → Review (29) → Evolve (30) → Discover (01) → Requirements (02) → ...
 ```
+
+Quality Pass — `refactor-changed-code` → re-verify evolution/dependency checks → `.ai/work/<build-slug>/quality-pass/phase-30.md`
 
 ### 🛑 FINAL REVIEW → System is in production and evolving. Engineering handbook is complete.

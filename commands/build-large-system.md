@@ -209,6 +209,24 @@ graph TD
 
 ---
 
+## Quality Pass Rule
+
+Any phase whose implementation tasks create or modify code, tests, migrations, or executable
+config ends with the **Quality pass** (`refactor-changed-code` skill) after its tests/checks pass
+and before its gate. Record `.ai/work/<build-slug>/quality-pass/phase-NN[-<tier>].md` from
+`prompts/templates/quality-pass.md` (≤60 lines) per code-bearing phase (per tier when a phase
+builds tiers); re-run the phase checks after the pass. Behavior changes return to implementation;
+out-of-scope edits, new files, or dependencies require re-approval.
+
+Code-bearing phases: 12–24 and 26–27, 29–30. Phases 25 (production readiness) and 28 (operations
+processes) add the pass only when they change code or executable config. Design/documentation-only
+phases (01–10; Phase 11 ADRs/PoCs) are exempt. The phase files carry the same rule:
+`build-large-system-phases-11-20.md` (Phases 12–20; Phase 18 per tier),
+`build-large-system-phases-21-30.md` (Phases 21–30), `build-minimum-system.md` (Phases 5–9),
+`design-platform-core.md` (Phase 4 code → Phase 5 pass).
+
+---
+
 ## Folder Structure
 
 ```

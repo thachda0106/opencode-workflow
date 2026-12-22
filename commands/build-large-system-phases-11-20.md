@@ -4,6 +4,19 @@ description: "Phases 11–20: Technology Selection → Platform & Infrastructure
 
 # Phases 11–20: Tech Selection → Platform → Build → Observe
 
+## Quality Pass Rule
+
+Any phase below whose implementation tasks create or modify code, tests, migrations, or
+executable config ends with the **Quality pass** (`refactor-changed-code` skill) after its
+tests/checks pass and before its gate. Record
+`.ai/work/<build-slug>/quality-pass/phase-NN[-<tier>].md` from `prompts/templates/quality-pass.md`
+(≤60 lines) per phase (per tier for tiered builds); re-run the phase checks after the pass.
+Behavior changes return to implementation; out-of-scope edits, new files, or dependencies require
+re-approval.
+
+Code-bearing phases: 12–20 (Phase 18 per tier). Phase 11 is technology selection/ADRs (PoCs are
+discarded); Phases 01–10 are design/documentation-only and exempt.
+
 ---
 
 # PHASE 11 — TECHNOLOGY SELECTION
@@ -149,6 +162,8 @@ Design all cloud resources, networking, IAM, multi-environment strategy. Securit
 ## 10. Connection to Next Phase
 Platform Core (13) uses this infrastructure. CI/CD (16) deploys to it. DR (24) extends it for failover.
 
+Quality Pass — `refactor-changed-code` → re-verify phase checks → `.ai/work/<build-slug>/quality-pass/phase-12.md`
+
 ### 🛑 APPROVAL GATE → 🏗️ + 🔒 Combined Review → Review `12-infrastructure-design.md`
 
 ---
@@ -220,6 +235,8 @@ Build shared libraries (`@app/core`) that ALL services import for consistency.
 
 ## 10. Connection to Next Phase
 Testing Strategy (14) builds test infrastructure on core. Developer Platform (15) builds tooling around core. Every service imports `@app/core`.
+
+Quality Pass — `refactor-changed-code` → re-verify phase checks → `.ai/work/<build-slug>/quality-pass/phase-13.md`
 
 ### 🛑 APPROVAL GATE → 🧪 Quality Gate → Review `13-platform-core.md`
 
@@ -306,6 +323,8 @@ Design the complete test architecture: test pyramid, test types, infrastructure,
 ## 10. Connection to Next Phase
 Developer Platform (15) includes test setup in service templates. CI/CD (16) runs these tests in pipeline. Vertical Slice (17) is the first real test of this testing strategy.
 
+Quality Pass — `refactor-changed-code` → re-verify test setup checks → `.ai/work/<build-slug>/quality-pass/phase-14.md`
+
 ### 🛑 APPROVAL GATE → 📋 Document Review → Review `14-testing-strategy.md`
 
 ---
@@ -368,6 +387,8 @@ Build internal tooling, service templates, local dev environment, and documentat
 
 ## 10. Connection to Next Phase
 CI/CD (16) builds on the service template and testing infrastructure. Vertical Slice (17) uses the local dev environment.
+
+Quality Pass — `refactor-changed-code` → re-verify phase checks → `.ai/work/<build-slug>/quality-pass/phase-15.md`
 
 ### 🛑 APPROVAL GATE → 🧪 Quality Gate → Review `15-developer-platform.md`
 
@@ -444,6 +465,8 @@ Design build, test, deploy, rollback pipeline with environment promotion. Includ
 ## 10. Connection to Next Phase
 Vertical Slice (17) is the first real deployment through this pipeline. Production Readiness (25) validates the full pipeline.
 
+Quality Pass — `refactor-changed-code` → re-verify phase checks → `.ai/work/<build-slug>/quality-pass/phase-16.md`
+
 ### 🛑 APPROVAL GATE → 🧪 Quality Gate → Review `16-cicd-release-engineering.md`
 
 ---
@@ -512,6 +535,8 @@ Working vertical slice deployed via CI/CD pipeline to staging, with traces visib
 
 ## 10. Connection to Next Phase
 Full Build (18) builds remaining services using validated patterns.
+
+Quality Pass — `refactor-changed-code` → re-verify slice tests → `.ai/work/<build-slug>/quality-pass/phase-17.md`
 
 ### 🛑 APPROVAL GATE → 🧪 Quality Gate → Vertical slice works E2E in staging before proceeding.
 
@@ -592,6 +617,8 @@ All services deployed tier-by-tier with integration tests passing at each tier b
 ## 10. Connection to Next Phase
 Migration (19) addresses schema/API evolution. Observability (20) instruments all services.
 
+Quality Pass — `refactor-changed-code` per tier → re-verify tier tests → `.ai/work/<build-slug>/quality-pass/phase-18-tier-1.md` … `phase-18-tier-4.md`
+
 ### 🛑 APPROVAL GATE → 🧪 Quality Gate (per tier) → Full E2E must pass.
 
 ---
@@ -660,6 +687,8 @@ Design strategies for evolving databases, APIs, and events without breaking exis
 ## 10. Connection to Next Phase
 Production Readiness (25) verifies migration procedures work. Operations (28) uses these patterns for ongoing changes.
 
+Quality Pass — `refactor-changed-code` → re-verify migration checks → `.ai/work/<build-slug>/quality-pass/phase-19.md`
+
 ### 🛑 APPROVAL GATE → 🏗️ Architecture Review → Review `19-migration-compatibility.md`
 
 ---
@@ -726,5 +755,7 @@ Instrument all services: structured logs, Prometheus metrics, OpenTelemetry trac
 
 ## 10. Connection to Next Phase
 Performance (21) uses metrics for profiling. Production Readiness (25) requires dashboards + alerts. Operations (28) uses SLOs for health reviews.
+
+Quality Pass — `refactor-changed-code` → re-verify phase checks → `.ai/work/<build-slug>/quality-pass/phase-20.md`
 
 ### 🛑 APPROVAL GATE → 🏗️ Architecture Review → Review `20-observability.md`

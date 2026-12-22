@@ -24,9 +24,12 @@ Read every changed file in full. Read the change's planning artifacts:
 - `.ai/work/<slug>/plan.md` — approved decisions and invariants.
 - `.ai/work/<slug>/tasks.md` — execution contract.
 - `.ai/work/<slug>/implementation-flows.md` — intended behavior.
+- `.ai/work/<slug>/quality-pass.md` (or greenfield `.ai/work/<build-slug>/quality-pass/phase-NN*.md`) — post-test pass record.
 - `.ai/knowledge/features/<slug>/full-flow.md` if it already exists.
 
 A mismatch between the approved plan/tasks/flows and the code is a finding, not an opinion.
+A missing or invalid quality-pass record for a Standard/Full change (or code-bearing greenfield
+phase) is a MUST_FIX finding.
 
 ## 2. Depth by risk
 
@@ -60,6 +63,11 @@ Do not run the full checklist over boilerplate. Say which paths you reviewed at 
    values, not on mocks echoing themselves? would they fail if the feature broke?
 8. **Plan/task/flow compliance** — every approved task is implemented or explicitly deferred; the
    implementation flow matches the code; deviations are recorded; diagrams are updated.
+9. **Quality pass** — record exists for Standard/Full work or a code-bearing greenfield phase and
+   matches the diff? Baseline and post-pass verification commands/results recorded? Changes are
+   behavior-preserving (no outputs/errors/side effects/config/API/schema change)? Existing
+   assertions not weakened or deleted? No out-of-scope edits, unrecorded new files, or missing
+   deferred/ASSUMED items? Missing or invalid record is MUST_FIX.
 
 ## 4. Flow reconciliation
 
@@ -69,6 +77,9 @@ For every Tier A path:
 2. Change `[P]` to `[V]` only with evidence.
 3. Record deviations: planned → actual → reason.
 4. A Tier A path with no diagram, or a diagram that contradicts the code, is a finding.
+5. Compare `.ai/work/<slug>/quality-pass.md` (or greenfield records) with the diff: every applied
+   change is listed, behavior-preserving, and in scope; the post-pass re-verification evidence
+   matches the final tree. Do not accept the record's claims without checking the diff.
 
 ## 5. Evidence labels
 
@@ -86,7 +97,7 @@ A finding without a `file:line` is not a finding. Do not pad the list.
 
 | Level | Meaning |
 |-------|---------|
-| **MUST_FIX** | bug, security hole, data corruption, invariant violation, broken migration, plan decision violated |
+| **MUST_FIX** | bug, security hole, data corruption, invariant violation, broken migration, plan decision violated, missing/invalid quality-pass evidence (mandatory stage skipped) |
 | **SHOULD_FIX** | architecture violation, missing error handling, performance risk, missing failure-path test, stale flow |
 | **OPTIONAL** | readability, naming, test structure |
 
@@ -116,9 +127,10 @@ Verdict: <...>
 | # | Sev | Evidence | File:line | Finding | Why it matters |
 |---|-----|----------|-----------|---------|----------------|
 
-## Plan/task/flow compliance
+## Plan/task/flow/quality compliance
 | Item | Status | Evidence |
 |------|--------|----------|
+| Quality pass recorded, behavior-preserving, in scope | | |
 
 ## Deviations
 | Planned | Actual | Reason | Approved? |
@@ -146,6 +158,7 @@ For Full work, the review is the evidence for Gate 4. Present:
 
 - Verdict and findings.
 - Verification commands actually run and their results.
+- Quality-pass record and post-pass re-verification.
 - Deviations and whether they were approved.
 - Updated implementation flows and knowledge links.
 - Remaining risks.
@@ -155,6 +168,7 @@ Wait for explicit `APPROVE GATE 4` before marking the workflow complete.
 ## Rules
 
 - Report, never fix. If asked to fix, that is a separate task with its own mode and gates.
+- Never accept a quality-pass record without comparing it to the diff.
 - Never restate the diff. The author knows what they wrote.
 - No style opinions unless the project has a written rule about them.
 - If the change is too large to review meaningfully (>400 changed lines), say so and propose a

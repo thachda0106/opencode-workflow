@@ -54,11 +54,16 @@ Use after the root cause of a bug or a feature requirement has been clearly iden
 ### Scope Lock Rules
 - If fix requires changing > 3 files → question if scope is too broad
 - If adding new patterns not used elsewhere → question if it fits the codebase
-- If tempted to refactor → STOP, that's out of scope
+- If tempted to refactor → STOP, that's out of scope during the fix
+
+### Quality-pass handoff
+Cleanup of the changed code is not part of the fix. After verification passes, the scoped
+`refactor-changed-code` quality pass owns behavior-preserving cleanup inside the approved change
+scope. The surgical guards above still apply while applying the fix.
 
 ## Non-Goals
 
 - Designing the architecture
 - Running tests (that is `verify-bug-regression`)
-- Unrelated refactoring
+- Unrelated refactoring (post-verification cleanup belongs to `refactor-changed-code`)
 - Adding comprehensive error handling beyond the fix

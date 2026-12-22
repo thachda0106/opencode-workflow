@@ -176,6 +176,16 @@ Define:
 
 After implementation:
 
+### Quality Pass (after Phase 4 code and type checking/tests, before ADRs and final review)
+
+- Load `refactor-changed-code`; audit all TypeScript deliverables and tests produced in Phase 4
+  for dead code, duplication, naming, interface/package boundaries, dependency direction, error
+  types, test quality, comments, and style.
+- Apply behavior-preserving refactors only inside approved scope; re-run type checking and the
+  validation checks; record `.ai/work/design-platform-core/quality-pass/phase-05.md` using
+  `prompts/templates/quality-pass.md` (≤60 lines). Behavior changes return to Phase 4/plan;
+  out-of-scope edits, new files, or new dependencies require re-approval.
+
 ### Task 6 — Architecture Decision Records
 
 Write ADRs for critical decisions:
@@ -201,3 +211,4 @@ Produce a prioritized, phased implementation plan:
 - Verify dependency rules are enforced
 - Verify all modules have purpose/responsibilities/APIs/extensions/examples
 - Run type checking on all TypeScript deliverables
+- Verify `.ai/work/design-platform-core/quality-pass/phase-05.md` exists, matches the final deliverables, and post-pass type checking passes

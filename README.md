@@ -20,14 +20,16 @@ Nothing else. A folder named `agents/` somewhere that is not a config directory 
 
 The workflow scales with consequence, not file count. Full policy: `AGENTS.md`.
 
-| Mode | Tier | Gates | Work artifacts | Knowledge |
-|------|------|-------|----------------|-----------|
-| Lightweight | T0 | 0 | none | one-line chat note |
-| Standard | T1 | 3 (G1–G3) | `.ai/work/<slug>/{scratchpad,plan,tasks}.md`; flows mandatory when behavior changes | `features/<slug>/README.md` + `full-flow.md` |
-| Full Engineering | T2 | 4 (G1–G4) | all four + `review.md` | full package: README, full-flow, architecture, decisions |
+| Mode | Tier | Gates | Work artifacts | Quality pass | Knowledge |
+|------|------|-------|----------------|--------------|-----------|
+| Lightweight | T0 | 0 | none | inline, no artifact | one-line chat note |
+| Standard | T1 | 3 (G1–G3) | `.ai/work/<slug>/{scratchpad,plan,tasks}.md`; flows mandatory when behavior changes | `quality-pass.md` after verify; re-verify | `features/<slug>/README.md` + `full-flow.md` |
+| Full Engineering | T2 | 4 (G1–G4) | all four + `quality-pass.md` + `review.md` | `quality-pass.md` after verify, before stress pass/Gate 4 | full package: README, full-flow, architecture, decisions |
 
 The main entry point is `/ai-workflow`. `/create-feature` and `/fix-bug` route into the same
-lifecycle.
+lifecycle. After implementation and tests pass, every code-producing workflow runs a scoped,
+behavior-preserving quality pass (`refactor-changed-code`) before review/Gate 4; greenfield
+code-bearing phases end with it before their phase gate.
 
 ## Artifacts
 
@@ -37,6 +39,8 @@ lifecycle.
   plan.md
   tasks.md
   implementation-flows.md
+  quality-pass.md                # post-test quality pass (Standard/Full)
+  quality-pass/                  # greenfield: phase-NN[-<tier>].md per code-bearing phase
   review.md
 
 .ai/knowledge/features/<slug>/   # durable knowledge
@@ -82,6 +86,7 @@ opencode agent list               # what actually loaded
 AGENTS.md                  operating contract (modes, gates, artifacts, epistemic labels, knowledge)
 skills/                    single-responsibility procedures, loaded on demand
   design-implementation-flows/      pre-code Mermaid flow design
+  refactor-changed-code/            post-test quality pass over changed code
   map-critical-paths/               rank code paths by ownership risk
   transfer-implementation-knowledge/ visual knowledge package
   verify-ownership/                 Level 1-3 ownership check
@@ -91,7 +96,7 @@ skills/                    single-responsibility procedures, loaded on demand
 commands/                  entry points; /ai-workflow is the master lifecycle
 agents/                    specialist subagents
 templates/knowledge/       the .ai/knowledge/ contract to copy into a project
-prompts/templates/         scratchpad, plan, tasks, implementation-flows, review templates
+prompts/templates/         scratchpad, plan, tasks, implementation-flows, quality-pass, review templates
 context/                   optional per-project templates; nothing auto-loads them
 scripts/                   install.sh · verify.py · normalize.py
 docs/                      audit, architecture, validation
@@ -100,8 +105,9 @@ _retired/                  superseded files, kept for reference
 
 ## Design in one paragraph
 
-Effort tracks consequence. A two-file change gets no gates and a one-line note. A normal feature
-gets three approvals and a visual flow before code. A payment, authz, concurrency, or migration
-change gets four approvals, a failure-mode pass, and a visual knowledge package. Every completion
-states what was verified by command, what is covered by tests, what is assumed, and what remains
+Effort tracks consequence. A two-file change gets no gates and a one-line note (plus a quick
+inline quality pass). A normal feature gets three approvals, a visual flow before code, and a
+scoped quality pass after tests before review. A payment, authz, concurrency, or migration change
+gets four approvals, a failure-mode pass, and a visual knowledge package. Every completion states
+what was verified by command, what is covered by tests, what is assumed, and what remains
 untested. Knowledge lands in `.ai/knowledge/`, not in chat history.

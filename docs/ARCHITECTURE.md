@@ -19,6 +19,9 @@
    evidence labels. Green tests never upgrade a label.
 8. **Knowledge lives next to the code.** `.ai/knowledge/` is git-tracked, index-first, and updated
    in place.
+9. **Clean before review.** Standard/Full changes and code-bearing greenfield phases run a scoped,
+   behavior-preserving quality pass (`refactor-changed-code`) after tests pass, with its own
+   evidence; review stays read-only and validates the record against the diff.
 
 ---
 
@@ -57,6 +60,8 @@
 ```
 
 Agents are orthogonal: they are *who* executes. Skills are *how*. The lifecycle is *when*.
+`refactor-changed-code` runs after Verify on every changed file and writes `quality-pass.md`
+(greenfield: `quality-pass/phase-NN[-<tier>].md`).
 
 ---
 
@@ -68,7 +73,8 @@ Agents are orthogonal: they are *who* executes. Skills are *how*. The lifecycle 
 | **Investigation** | none | `scratchpad.md` | `scratchpad.md` |
 | **Gates** | 0 | 3 (G1–G3) | 4 (G1–G4) |
 | **Flows** | none | mandatory when behavior changes (compact) | mandatory (comprehensive) |
-| **Verification** | typecheck + build | + targeted tests | + full suite + stress pass |
+| **Verification** | typecheck + build | + targeted tests | + full suite |
+| **Quality pass** | inline, no artifact | `quality-pass.md` after verify; re-verify | `quality-pass.md` after verify; re-verify; then stress pass |
 | **Knowledge** | 1 line | README + full-flow | all four package files |
 | **Ownership** | none | on request | offered once |
 
@@ -85,9 +91,12 @@ CLASSIFY
   → PLAN        → plan.md       → GATE 2
   → TASKS       → tasks.md      → GATE 3
   → FLOWS       → implementation-flows.md
-  → IMPLEMENT → VERIFY
+  → IMPLEMENT → VERIFY → QUALITY PASS → RE-VERIFY
   → GATE 4 (Full; Standard on deviation) → KNOWLEDGE → COMPLETE
 ```
+
+Greenfield phases: after a code-bearing phase's tests/checks pass, the quality pass runs and is
+recorded per phase/tier before the phase's approval/Quality Gate; design-only phases are exempt.
 
 Gate semantics:
 
@@ -110,6 +119,7 @@ Approval is explicit; silence is not approval; one gate never implies the next.
 | `plan.md` | `.ai/work/<slug>/` | planning | Approved engineering decisions and invariants |
 | `tasks.md` | `.ai/work/<slug>/` | planning | Reviewable execution contract |
 | `implementation-flows.md` | `.ai/work/<slug>/` | `design-implementation-flows` | Pre-code visual system behavior |
+| `quality-pass.md` | `.ai/work/<slug>/` (greenfield: `.ai/work/<build-slug>/quality-pass/phase-NN[-<tier>].md`) | `refactor-changed-code` | Post-test behavior-preserving cleanup record and re-verification |
 | `review.md` | `.ai/work/<slug>/` | review | Gate 4 evidence and deviations |
 | feature package | `.ai/knowledge/features/<slug>/` | `transfer-implementation-knowledge` | Durable visual knowledge |
 
@@ -157,21 +167,23 @@ explain the execution path. Boilerplate does not.
 | Skill | Owns | Explicitly refuses |
 |---|---|---|
 | `design-implementation-flows` | What will the system do before code exists? | implementation, review, durable knowledge |
+| `refactor-changed-code` | What should be cleaned after tests pass without changing behavior? | review verdicts, behavior changes, repo-wide refactor, performance tuning |
 | `transfer-implementation-knowledge` | What must I understand after the change? | grading code, restating the plan, teaching frameworks |
 | `map-critical-paths` | Where should attention go? | fixing, benchmarking, explaining, reviewing |
 | `stress-test-implementation` | What happens when the world misbehaves? | rewriting, certifying correctness, security audit |
 | `verify-ownership` | Can I maintain this without AI? | capability judgements, interview prep, whole-repo scope |
 
-One new skill was added because pre-code flow design is a distinct stage from post-code knowledge
-transfer. Extending `trace-execution-flow` was rejected: it would conflate verified existing
-behavior with planned behavior.
+`design-implementation-flows` was added because pre-code flow design is a distinct stage from
+post-code knowledge transfer; extending `trace-execution-flow` was rejected (it conflates verified
+existing behavior with planned behavior). `refactor-changed-code` owns the post-test quality pass;
+extending `review-implemented-files` to fix was rejected to keep review read-only.
 
 ---
 
 ## 9. Validation
 
-- `scripts/verify.py` checks schema, references, the workflow contract, Mermaid templates, stale
-  plan paths, gate policy, config safety, and install parity.
+- `scripts/verify.py` checks schema, references, the workflow contract, the quality-pass contract,
+  Mermaid templates, stale plan paths, gate policy, config safety, and install parity.
 - `opencode debug skill` proves which skills actually loaded.
 - `docs/VALIDATION.md` records the audit, install, and the three workflow simulations.
 
