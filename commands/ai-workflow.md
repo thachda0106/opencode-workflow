@@ -8,6 +8,10 @@ This is the default lifecycle for non-trivial work. Effort scales with consequen
 number of files touched. The mode table, gates, artifact paths, and evidence labels live in
 `AGENTS.md`; this file is the execution sequence.
 
+Figma-driven UI work: use `/figma-to-ui` — same tiers and gates, with `design-analysis.md`,
+`component-mapping.md`, and `visual-verification.md` plus the Visual Verification stage
+(`verify-ui-visuals`).
+
 ```
 CLASSIFY
   → INVESTIGATE → scratchpad.md → GATE 1

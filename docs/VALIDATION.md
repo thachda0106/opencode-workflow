@@ -422,3 +422,129 @@ Verdict: merge · live install is the follow-up user action.
   sandbox with parity, installer idempotence, grep coverage across all 12 workflows + review.
 - **Assumed:** prompt-driven adherence in a live session; interrupted-install recovery path.
 - **Untested risk:** no real Standard/Full session has run the quality pass after installation.
+
+---
+
+## 10. Figma-to-UI workflow validation — 2026-12-25
+
+Feature: opt-in Figma-driven UI path — `/figma-to-ui`, three stage skills, three work-artifact
+templates, visual verification loop, review enforcement (Figma-driven UI only), `check_ui_workflow`
+contract, `scrub-secrets` Figma rule, staging `figma` MCP env-ref entry. Baseline before edits:
+`python scripts/verify.py` → `14 pass · 0 warn · 0 fail` (144 in sync).
+
+### 10.1 Structural and contract validation
+
+```
+$ python scripts/verify.py                      # staging before live install
+PASS ui        3 UI skills + 3 templates + command/review contract valid
+PASS quality   13 code workflows + review reference the quality pass
+... (parity WARN: 9 not installed + 7 stale; live not installed yet)
+14 pass · 8 warn · 0 fail
+
+$ OPENCODE_CONFIG_DIR=C:/temp/opencode/figma-ui-verify-20261225a bash scripts/install.sh
+installed/updated: 153 · unchanged: 0 · backed up: 0
+
+$ OPENCODE_CONFIG_DIR=C:/temp/opencode/figma-ui-verify-20261225a python scripts/verify.py
+PASS ui        3 UI skills + 3 templates + command/review contract valid
+PASS parity    153 in sync · 0 not installed · 0 stale
+...
+15 pass · 0 warn · 0 fail
+
+$ OPENCODE_CONFIG_DIR=C:/temp/opencode/figma-ui-verify-20261225a bash scripts/install.sh
+installed/updated: 0 · unchanged: 153 · backed up: 0          # idempotent
+
+# after quality-pass edits: re-sync 4 updated, 149 unchanged → 15 pass · 0 warn · 0 fail
+$ bash scripts/install.sh --dry-run                             # dry run: 16 updated/added · 137 unchanged
+```
+
+Note: default staging verify reports 14 PASS because the parity line is a WARN until the user
+installs; the sandbox run with parity in sync reports 15 PASS (the new `PASS ui` line accounts for
+the +1).
+
+### 10.2 Secret and config validation
+
+```
+$ python scripts/scrub-secrets.py --check
+clean: no literal credentials found                             # exit 0
+
+# temp copy with literal clientSecret inside the mcp.figma block:
+would replace 1x figma clientSecret -> {env:FIGMA_CLIENT_SECRET}       # --check exit 1
+# after replace-mode run, then --check:
+clean: no literal credentials found                                   # exit 0
+# temp copy with {env:FIGMA_CLIENT_SECRET}:
+clean: no literal credentials found                                   # exit 0
+# temp copy with literal clientSecret in a non-figma provider:
+clean: no literal credentials found                                   # exit 0 (untouched)
+```
+
+`check_config()` asserts `mcp.figma` is remote `https://mcp.figma.com/mcp` with
+`oauth.clientId` / `oauth.clientSecret` as `{env:...}` refs (PASS in default and sandbox verify).
+Live `~/.config/opencode/opencode.json` still contains the literal client secret; rotation and
+manual mirror are a Gate 4 follow-up (user action).
+
+### 10.3 Tooling fixture (temp dir only; no repo dependency)
+
+- `node --check skills/verify-ui-visuals/scripts/{visual-diff,capture}.mjs` → both ok.
+- Temp install: `npm install --prefix C:\temp\opencode\figma-ui-fixture-20261225 --no-save
+  --no-package-lock pixelmatch pngjs` → `pixelmatch@8.0.0`, `pngjs@7.0.0`.
+- `visual-diff.mjs` (100×100 ref, 10×10 changed block): normal `changedPixels 100`,
+  `totalPixels 10000`, `changedRatio 0.01`, exit 0; `--mask 20,20,10,10` → `maskedPixels 100`,
+  `unmaskedPixels 9900`, `changedPixels 0`, `changedRatio 0`; dimension mismatch (100×100 vs
+  50×50) → exit 1 with message; cwd resolution (no `--modules`) → 100/10000, exit 0; missing
+  deps → exit 1 with install/`--modules` hint.
+- `capture.mjs`: missing-Playwright path → exit 1 with install hint; runtime capture UNTESTED
+  (Playwright not installed/approved; browser MCP capture remains the documented fallback).
+
+### 10.4 Workflow walkthroughs (spec-level, post-pass)
+
+| Scenario | Mode / rule | Gates | Visual evidence | Review |
+|---|---|---|---|---|
+| Tiny copy/CSS tweak | T0 (≤2 files, no critical surface) | 0 | inline single screenshot; no artifact | not subject to artifact MUST_FIX |
+| Figma page in one module (2–6 files) | Standard (T1) | G1 Design Understanding → G2 Component Architecture → G3 Implementation Plan | `visual-verification.md`; summary cites it | summary cites record |
+| Page across modules / >6 files | Full (T2) | G1–G4 (G4 completion review) | `visual-verification.md` + `visual/*` + post-pass recapture | MUST_FIX if evidence missing/invalid |
+| Shared component variant/prop | public-interface change → ≥ Standard; cross-feature → re-tier Full | per tier; re-gate | verify changed states + existing usages | EXTEND backward-compat checked |
+| Missing SP frame | `[?]`/ASSUMED in `design-analysis.md` | G1 decision | SP excluded unless design supplied | frame inventory cross-checked |
+| Unmapped token | gap policy (exact → nearest → new → literal) | G2 decision | verify exact token/literal | token rows checked |
+| Resume mid-workflow | recovery reads design-analysis / component-mapping / visual-verification | resume checkpoints | post-pass recapture | re-gate on decision change |
+
+### 10.5 Failure-mode pass (`stress-test-implementation`, 10 surfaces)
+
+| # | Surface | Scenario | Evidence | Status |
+|---|---------|----------|----------|--------|
+| 1 | Transaction boundary | No runtime transaction/state | docs/scripts/config only | N/A |
+| 2 | Concurrency | Installer/verifier run sequentially; temp fixture single-process | existing `install.sh:52-86` | ASSUMED |
+| 3 | Retry / timeout | No outbound calls here; `capture.mjs` sets goto 60s + selector 15s (not exercised) | `skills/verify-ui-visuals/scripts/capture.mjs:113,123` | ASSUMED |
+| 4 | Idempotency | Re-run sandbox install; repeat verify; repeat diff | `0/153` re-install; deterministic fixture | VERIFIED |
+| 5 | Partial failure | Interrupted install could mix old/new files | parity detects; install re-run completes | ASSUMED |
+| 6 | External dependency | No repo dependency; temp fixture deps only; staging figma MCP env refs | config PASS; fixture versions recorded | VERIFIED (live env not exercised) |
+| 7 | Data evolution | No schema; existing configs unaffected; new MCP key only in staging | config check PASS; diff limited to `mcp.figma` | VERIFIED (live mirror pending) |
+| 8 | Authorization | Permission matrix untouched; literal secret rule + env-ref assertion | diff; scrub literal exit 1; env-ref exit 0 | VERIFIED |
+| 9 | Observability | New `PASS ui`, config assertion, scrub nonzero, fixture JSON metrics | verifier output; fixture outputs | VERIFIED |
+| 10 | Resource bounds | Image arrays O(pixels); verifier scans local md/py; install 153 files | 100×100 fixture; sandbox run | ASSUMED (small workload) |
+
+Top untested risks: (1) `capture.mjs`/Playwright runtime path not executed — fallback documented;
+(2) Figma MCP target-session rules and `{env:}` expansion in OAuth fields not exercised live;
+(3) prompt-driven visual evidence and review MUST_FIX adherence — enforced by templates/checks,
+first real Figma page is the runtime test. Verdict: merge with follow-ups (3).
+
+### 10.6 Verified vs assumed
+
+- **Verified:** `PASS ui` contract, config env-ref assertion, scrub literal/env-ref paths,
+  `visual-diff` fixtures, sandbox install/verify/idempotence, post-quality-pass re-verification,
+  template budgets (89/61/80 lines).
+- **Assumed:** prompt-driven gate/MUST_FIX adherence; live Figma MCP behavior; OpenCode `{env:}`
+  expansion inside OAuth fields; interrupted-install recovery.
+- **Untested risk:** `capture.mjs` runtime; first real `/figma-to-ui` run; live config sync
+  (`install.sh` + manual `figma` block mirror + secret rotation).
+
+### 10.7 Independent review + post-review fixes
+
+`code-reviewer` on the final diff + artifacts: **APPROVED_WITH_COMMENTS** — 0 MUST_FIX, 6
+SHOULD_FIX, 4 OPTIONAL. Applied in scope and re-verified: Figma-block-scoped secret scrub
+(string-aware, non-figma providers untouched); `check_config` guards malformed `mcp` + single PASS
+on clean config; `capture.mjs` prints URL path only; review depth note that dimensions 9–10 apply
+at every tier; `component-mapping` template `Status`; AGENTS "or" trigger wording; corrected
+stale `file:line` refs in `implementation-flows.md` and this section; task/plan statuses updated.
+Final re-run after fixes: default `14 pass · 8 warn · 0 fail` (parity pre-install), sandbox
+`15 pass · 0 warn · 0 fail` (153 in sync, idempotent), `scrub-secrets --check` clean, scope
+fixtures verified, `node --check` ok, templates 89 / 61 / 80, quality-pass 58 lines.

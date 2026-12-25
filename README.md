@@ -31,14 +31,22 @@ lifecycle. After implementation and tests pass, every code-producing workflow ru
 behavior-preserving quality pass (`refactor-changed-code`) before review/Gate 4; greenfield
 code-bearing phases end with it before their phase gate.
 
+Figma-driven UI work uses `/figma-to-ui`: the same tiers and gates, with `design-analysis.md`,
+`component-mapping.md`, and `visual-verification.md` artifacts and a visual verification loop
+before the quality pass (see `AGENTS.md` §2 UI addendum).
+
 ## Artifacts
 
 ```text
 .ai/work/<slug>/                 # process state, git-tracked
   scratchpad.md
+  design-analysis.md             # UI: structured Figma spec + assumptions (G1)
+  component-mapping.md           # UI: decomposition + REUSE/EXTEND/BYPASS mapping (G2)
   plan.md
   tasks.md
   implementation-flows.md
+  visual-verification.md         # UI: measurements, diffs, discrepancies, iteration log
+  visual/                        # UI: reference/implementation/diff screenshots
   quality-pass.md                # post-test quality pass (Standard/Full)
   quality-pass/                  # greenfield: phase-NN[-<tier>].md per code-bearing phase
   review.md
@@ -67,8 +75,9 @@ file it overwrites to `~/.config/opencode/.backup-<timestamp>/`, and refuses to 
 
 `opencode.json` is never installed — mirror any change here into `~/.config/opencode/opencode.json`
 by hand. MCP servers expect these environment variables (set values in your shell, never in this
-repo): `POSTGRES_PASSWORD`, `MYSQL_PASSWORD`, `GITHUB_TOKEN`, `PENPOT_TOKEN`. `go-mcp-mysql.exe`
-resolves from `PATH` (Go bin directory).
+repo): `POSTGRES_PASSWORD`, `MYSQL_PASSWORD`, `GITHUB_TOKEN`, `PENPOT_TOKEN`,
+`FIGMA_CLIENT_ID`, `FIGMA_CLIENT_SECRET`. `go-mcp-mysql.exe` resolves from `PATH` (Go bin
+directory).
 
 Restart OpenCode after installing; skills and commands are loaded at startup.
 
@@ -86,6 +95,9 @@ opencode agent list               # what actually loaded
 AGENTS.md                  operating contract (modes, gates, artifacts, epistemic labels, knowledge)
 skills/                    single-responsibility procedures, loaded on demand
   design-implementation-flows/      pre-code Mermaid flow design
+  analyze-figma-design/              Figma MCP spec extraction (G1)
+  map-ui-components/                 decomposition + REUSE/EXTEND/BYPASS mapping (G2)
+  verify-ui-visuals/                 screenshot/diff visual verification loop
   refactor-changed-code/            post-test quality pass over changed code
   map-critical-paths/               rank code paths by ownership risk
   transfer-implementation-knowledge/ visual knowledge package
@@ -93,10 +105,11 @@ skills/                    single-responsibility procedures, loaded on demand
   stress-test-implementation/       production failure-mode pass
   analyze-project-structure/ trace-execution-flow/ locate-code-patterns/
   validate-architecture/ diagnose-bug-root-cause/ apply-targeted-fix/ verify-bug-regression/
-commands/                  entry points; /ai-workflow is the master lifecycle
+commands/                  entry points; /ai-workflow is the master lifecycle; /figma-to-ui is the UI path
 agents/                    specialist subagents
 templates/knowledge/       the .ai/knowledge/ contract to copy into a project
-prompts/templates/         scratchpad, plan, tasks, implementation-flows, quality-pass, review templates
+prompts/templates/         scratchpad, plan, tasks, implementation-flows, quality-pass, design-analysis,
+                           component-mapping, visual-verification, review templates
 context/                   optional per-project templates; nothing auto-loads them
 scripts/                   install.sh · verify.py · normalize.py
 docs/                      audit, architecture, validation
@@ -110,4 +123,6 @@ inline quality pass). A normal feature gets three approvals, a visual flow befor
 scoped quality pass after tests before review. A payment, authz, concurrency, or migration change
 gets four approvals, a failure-mode pass, and a visual knowledge package. Every completion states
 what was verified by command, what is covered by tests, what is assumed, and what remains
-untested. Knowledge lands in `.ai/knowledge/`, not in chat history.
+untested. Knowledge lands in `.ai/knowledge/`, not in chat history. Figma-driven UI work adds
+structured design analysis, component reuse mapping, and measured visual verification before the
+same review.

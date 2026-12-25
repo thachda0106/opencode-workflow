@@ -27,6 +27,7 @@ Evidence: CONFIRMED | LIKELY | QUESTION
 | Implementation flows match code | pass/fail | |
 | Diagrams updated `[P]` → `[V]` where verified | pass/fail | |
 | Quality pass recorded, behavior-preserving, in scope (missing/invalid = MUST_FIX) | pass/fail | |
+| UI visual verification recorded, Figma-driven `/figma-to-ui` Standard/Full (`visual-verification.md`; missing/invalid = MUST_FIX; N/A otherwise) | pass/fail/N/A | |
 
 ## Deviations
 
@@ -62,6 +63,7 @@ Evidence: CONFIRMED | LIKELY | QUESTION
 - [ ] Verification evidence reviewed
 - [ ] Deviations accepted or rejected
 - [ ] Quality-pass evidence reviewed (artifact or greenfield record)
+- [ ] UI visual verification evidence reviewed (or N/A)
 - [ ] Flows updated
 - [ ] Knowledge links present
 - [ ] Remaining risks accepted

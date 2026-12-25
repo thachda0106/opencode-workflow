@@ -22,6 +22,8 @@
 9. **Clean before review.** Standard/Full changes and code-bearing greenfield phases run a scoped,
    behavior-preserving quality pass (`refactor-changed-code`) after tests pass, with its own
    evidence; review stays read-only and validates the record against the diff.
+10. **UI fidelity is verified evidence.** Figma-driven UI work extracts structured design data,
+    maps components (REUSE / EXTEND / BYPASS), and records visual verification before completion.
 
 ---
 
@@ -35,8 +37,9 @@
                 │ referenced by
 ┌───────────────▼──────────────────────────────────────────────────────┐
 │ LAYER 1 — COMMANDS (entry points, thin: sequence + output shape)     │
-│   /ai-workflow  /create-feature  /fix-bug  /review-implemented-files │
-│   /review-plan  /knowledge-report  /ownership-check                  │
+│   /ai-workflow  /figma-to-ui  /create-feature  /fix-bug              │
+│   /review-implemented-files  /review-plan  /knowledge-report         │
+│   /ownership-check                                                   │
 └───────────────┬──────────────────────────────────────────────────────┘
                 │ loads
 ┌───────────────▼──────────────────────────────────────────────────────┐
@@ -48,13 +51,16 @@
 │  locate-code-patterns                             implementation      │
 │  validate-architecture                            verify-ownership     │
 │                                                                      │
+│  UI: analyze-figma-design · map-ui-components · verify-ui-visuals    │
 │  TRANSFER: transfer-implementation-knowledge                         │
 │  FIX: diagnose-bug-root-cause → apply-targeted-fix → verify-regression│
 └───────────────┬──────────────────────────────────────────────────────┘
                 │ writes
 ┌───────────────▼──────────────────────────────────────────────────────┐
 │ LAYER 3 — WORK + KNOWLEDGE                                           │
-│  .ai/work/<slug>/   scratchpad · plan · tasks · flows · review        │
+│  .ai/work/<slug>/   scratchpad · design-analysis · component-mapping │
+│                     plan · tasks · flows · visual-verification       │
+│                     review · quality-pass · visual/                  │
 │  .ai/knowledge/     index · critical-paths · features/<slug>/ · …     │
 └──────────────────────────────────────────────────────────────────────┘
 ```
@@ -81,6 +87,10 @@ Agents are orthogonal: they are *who* executes. Skills are *how*. The lifecycle 
 Objective test: if you cannot name a concrete T2 trigger, the task is Standard. If it is ≤2 files
 with no critical surface and no new public interface, it is Lightweight.
 
+Figma-driven UI work (`/figma-to-ui`) uses the same tier/gate counts: G1 carries design analysis,
+G2 component mapping (REUSE/EXTEND/BYPASS), G3 tasks; Visual Verification is the Verify-stage
+record presented at G4 (Full) or cited in the Standard summary. T0 stays inline with no artifact.
+
 ---
 
 ## 4. Lifecycle
@@ -97,6 +107,11 @@ CLASSIFY
 
 Greenfield phases: after a code-bearing phase's tests/checks pass, the quality pass runs and is
 recorded per phase/tier before the phase's approval/Quality Gate; design-only phases are exempt.
+
+Figma-driven UI path (`/figma-to-ui`): DESIGN ANALYSIS → `design-analysis.md` → G1 → COMPONENT
+ARCHITECTURE → `component-mapping.md` + `plan.md` → G2 → TASKS → G3 → FLOWS → IMPLEMENT → VERIFY +
+VISUAL VERIFICATION (`visual-verification.md`) → QUALITY PASS + recapture → [stress] → G4 →
+KNOWLEDGE.
 
 Gate semantics:
 
@@ -119,6 +134,10 @@ Approval is explicit; silence is not approval; one gate never implies the next.
 | `plan.md` | `.ai/work/<slug>/` | planning | Approved engineering decisions and invariants |
 | `tasks.md` | `.ai/work/<slug>/` | planning | Reviewable execution contract |
 | `implementation-flows.md` | `.ai/work/<slug>/` | `design-implementation-flows` | Pre-code visual system behavior |
+| `design-analysis.md` | `.ai/work/<slug>/` | `analyze-figma-design` | UI: structured Figma spec + assumptions (G1) |
+| `component-mapping.md` | `.ai/work/<slug>/` | `map-ui-components` | UI: decomposition + REUSE/EXTEND/BYPASS mapping (G2) |
+| `visual-verification.md` | `.ai/work/<slug>/` | `verify-ui-visuals` | UI: measurements, diffs, discrepancies, iteration log, post-pass recapture |
+| `visual/` | `.ai/work/<slug>/` | `analyze-figma-design` / `verify-ui-visuals` | UI: reference/implementation/diff screenshots |
 | `quality-pass.md` | `.ai/work/<slug>/` (greenfield: `.ai/work/<build-slug>/quality-pass/phase-NN[-<tier>].md`) | `refactor-changed-code` | Post-test behavior-preserving cleanup record and re-verification |
 | `review.md` | `.ai/work/<slug>/` | review | Gate 4 evidence and deviations |
 | feature package | `.ai/knowledge/features/<slug>/` | `transfer-implementation-knowledge` | Durable visual knowledge |
@@ -172,6 +191,9 @@ explain the execution path. Boilerplate does not.
 | `map-critical-paths` | Where should attention go? | fixing, benchmarking, explaining, reviewing |
 | `stress-test-implementation` | What happens when the world misbehaves? | rewriting, certifying correctness, security audit |
 | `verify-ownership` | Can I maintain this without AI? | capability judgements, interview prep, whole-repo scope |
+| `analyze-figma-design` | What does the Figma design specify, with what assumptions? | component mapping, implementation, review verdicts |
+| `map-ui-components` | What do we reuse, extend, or bypass? | code edits, runtime flows, review |
+| `verify-ui-visuals` | Does the rendered UI match the design within tolerance? | approving residual gaps, review verdicts, scope changes |
 
 `design-implementation-flows` was added because pre-code flow design is a distinct stage from
 post-code knowledge transfer; extending `trace-execution-flow` was rejected (it conflates verified
@@ -183,7 +205,9 @@ extending `review-implemented-files` to fix was rejected to keep review read-onl
 ## 9. Validation
 
 - `scripts/verify.py` checks schema, references, the workflow contract, the quality-pass contract,
-  Mermaid templates, stale plan paths, gate policy, config safety, and install parity.
+  the UI workflow contract (`check_ui_workflow` + Figma env-ref shape), Mermaid templates, stale
+  plan paths, gate policy, config safety, and install parity. `scripts/scrub-secrets.py` detects
+  literal `clientSecret` values and exits nonzero on `--check` hits.
 - `opencode debug skill` proves which skills actually loaded.
 - `docs/VALIDATION.md` records the audit, install, and the three workflow simulations.
 
@@ -191,7 +215,8 @@ extending `review-implemented-files` to fix was rejected to keep review read-onl
 
 ## 10. Compatibility
 
-- OpenCode 1.19.5; no new config keys.
-- `opencode.json` is unchanged; the permission matrix remains the strongest safety control.
+- OpenCode 1.19.5; the only new config entry is the staging `figma` remote MCP (env-ref OAuth).
+- The permission matrix is unchanged; the staging `figma` MCP entry is mirrored to the live
+  `opencode.json` manually (env vars `FIGMA_CLIENT_ID` / `FIGMA_CLIENT_SECRET`).
 - Existing agents, commands, skills, and knowledge files are preserved or updated in place.
 - `scripts/install.sh` is additive and backs up overwritten files.

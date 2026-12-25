@@ -25,6 +25,7 @@ Read every changed file in full. Read the change's planning artifacts:
 - `.ai/work/<slug>/tasks.md` — execution contract.
 - `.ai/work/<slug>/implementation-flows.md` — intended behavior.
 - `.ai/work/<slug>/quality-pass.md` (or greenfield `.ai/work/<build-slug>/quality-pass/phase-NN*.md`) — post-test pass record.
+- For Figma-driven UI changes (`/figma-to-ui` used, or `design-analysis.md` / `component-mapping.md` present): `.ai/work/<slug>/design-analysis.md`, `.ai/work/<slug>/component-mapping.md`, `.ai/work/<slug>/visual-verification.md`, and the `visual/` screenshots and diff images.
 - `.ai/knowledge/features/<slug>/full-flow.md` if it already exists.
 
 A mismatch between the approved plan/tasks/flows and the code is a finding, not an opinion.
@@ -42,6 +43,9 @@ Load `map-critical-paths` and rank the changed paths. Then:
 | C | Skim for correctness and convention violations only |
 
 Do not run the full checklist over boilerplate. Say which paths you reviewed at which depth.
+Dimension 9 (quality pass) and dimension 10 (UI visual fidelity, for Figma-driven `/figma-to-ui`
+Standard/Full changes) apply regardless of path tier; the tier table only tunes the depth of the
+other dimensions.
 
 ## 3. Dimensions
 
@@ -68,6 +72,17 @@ Do not run the full checklist over boilerplate. Say which paths you reviewed at 
    behavior-preserving (no outputs/errors/side effects/config/API/schema change)? Existing
    assertions not weakened or deleted? No out-of-scope edits, unrecorded new files, or missing
    deferred/ASSUMED items? Missing or invalid record is MUST_FIX.
+10. **UI visual fidelity (Figma-driven `/figma-to-ui` Standard/Full only)** — `design-analysis.md`,
+    `component-mapping.md`, and `visual-verification.md` exist and match the final diff; the frame
+    inventory in `design-analysis.md` matches the viewport matrix in `visual-verification.md` (every
+    designed viewport verified); objective measurements are within tolerance and no P1–P4
+    discrepancy is open, or it is explicitly human-accepted with a recorded reason; the masked
+    pixel diff is reported as supporting evidence (`changedPixels / unmaskedPixels`), not as sole
+    proof; mapping decisions are implemented (REUSE/EXTEND/BYPASS), EXTEND changes are backward
+    compatible (defaults, call sites, tests), BYPASS reasons are recorded, and token-mapping rows
+    are implemented; the post-quality-pass re-capture covers all designed viewports. Missing or
+    invalid evidence is MUST_FIX for these changes. T0 and non-Figma UI changes are not subject to
+    this artifact requirement.
 
 ## 4. Flow reconciliation
 
@@ -80,6 +95,11 @@ For every Tier A path:
 5. Compare `.ai/work/<slug>/quality-pass.md` (or greenfield records) with the diff: every applied
    change is listed, behavior-preserving, and in scope; the post-pass re-verification evidence
    matches the final tree. Do not accept the record's claims without checking the diff.
+6. For Figma-driven UI work, compare `visual-verification.md` with `design-analysis.md`,
+   `component-mapping.md`, and the diff: every designed viewport is in the viewport matrix, frame
+   inventory matches, no P1–P4 discrepancy is open or it is human-accepted with a recorded reason,
+   mapping decisions and token rows are implemented, and the post-quality-pass re-capture covers
+   every designed viewport.
 
 ## 5. Evidence labels
 
@@ -97,7 +117,7 @@ A finding without a `file:line` is not a finding. Do not pad the list.
 
 | Level | Meaning |
 |-------|---------|
-| **MUST_FIX** | bug, security hole, data corruption, invariant violation, broken migration, plan decision violated, missing/invalid quality-pass evidence (mandatory stage skipped) |
+| **MUST_FIX** | bug, security hole, data corruption, invariant violation, broken migration, plan decision violated, missing/invalid quality-pass evidence (mandatory stage skipped), missing/invalid visual-verification evidence for Figma-driven UI work |
 | **SHOULD_FIX** | architecture violation, missing error handling, performance risk, missing failure-path test, stale flow |
 | **OPTIONAL** | readability, naming, test structure |
 
@@ -131,6 +151,7 @@ Verdict: <...>
 | Item | Status | Evidence |
 |------|--------|----------|
 | Quality pass recorded, behavior-preserving, in scope | | |
+| UI visual verification recorded and valid (Figma-driven UI; missing/invalid = MUST_FIX; N/A otherwise) | | |
 
 ## Deviations
 | Planned | Actual | Reason | Approved? |
@@ -159,6 +180,8 @@ For Full work, the review is the evidence for Gate 4. Present:
 - Verdict and findings.
 - Verification commands actually run and their results.
 - Quality-pass record and post-pass re-verification.
+- Visual verification evidence for Figma-driven UI work (`visual-verification.md`, screenshots,
+  P1–P4 status), or `not applicable`.
 - Deviations and whether they were approved.
 - Updated implementation flows and knowledge links.
 - Remaining risks.

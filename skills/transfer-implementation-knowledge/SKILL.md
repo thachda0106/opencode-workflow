@@ -30,6 +30,8 @@ implementation.
 5. The entry points the diff touches; read the full function, not just the hunk.
 6. Test output actually observed in this session.
 7. Existing `.ai/knowledge/features/<slug>/` — update, never duplicate.
+8. For UI work: `.ai/work/<slug>/design-analysis.md`, `component-mapping.md`, and
+   `visual-verification.md` — provenance, mapping decisions, and visual outcome.
 
 ## Output package
 
@@ -103,6 +105,25 @@ to inspect when behavior differs from expectations. No "check the logs".
 
 For each item, name the file:line range to read and the question the engineer should be able to
 answer without looking.
+
+## UI features — package addendum
+
+For Figma-driven UI features, put these durable facts inside the existing package (budgets
+unchanged; do not create a new file type):
+
+- **Design provenance** (`README.md`, `decisions.md`): Figma fileKey/URL, node IDs, frame names,
+  retrieval date, and design source links.
+- **Layout and responsive** (`full-flow.md`): frame sizes/viewports, breakpoints, PC/SP
+  differences, missing-design assumptions.
+- **Component decisions** (`architecture.md`, `decisions.md`): REUSE/EXTEND/BYPASS mapping, token
+  mapping and gaps, shared-component changes and compatibility constraints.
+- **Visual verification** (`full-flow.md`, ownership checklist): outcome, residual discrepancies
+  and limitations, whether human acceptance was recorded, and the screenshot paths if still present.
+- **Flows:** the UI render/state diagram belongs in `full-flow.md`; source-code mapping rows should
+  point at the page/section components and their files.
+
+Durable facts must live in the package — do not rely only on `.ai/work` artifacts after the feature
+closes.
 
 ## Labelling and truth rules
 

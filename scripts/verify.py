@@ -226,6 +226,7 @@ def check_workflow_contract() -> None:
 
 QUALITY_PASS_COMMANDS = (
     "ai-workflow",
+    "figma-to-ui",
     "create-feature",
     "fix-bug",
     "refactor-feature",
@@ -310,6 +311,83 @@ def check_quality_phase() -> None:
             f"{len(QUALITY_PASS_COMMANDS)} code workflows + review reference the quality pass")
 
 
+UI_SKILLS = ("analyze-figma-design", "map-ui-components", "verify-ui-visuals")
+UI_SCRIPTS = (
+    "skills/verify-ui-visuals/scripts/visual-diff.mjs",
+    "skills/verify-ui-visuals/scripts/capture.mjs",
+)
+UI_TEMPLATE_FIELDS = {
+    "design-analysis.md": (
+        "source", "frame", "viewport", "auto layout", "typography", "shadow", "responsive",
+        "assumption",
+    ),
+    "component-mapping.md": ("decomposition", "reuse", "extend", "bypass", "call site", "token"),
+    "visual-verification.md": (
+        "viewport", "discrepancy", "iteration", "p1", "p5", "tolerance", "acceptance",
+        "residual", "post-quality-pass", "95%",
+    ),
+}
+UI_AGENTS_TOKENS = (
+    "/figma-to-ui", "Design Understanding", "Component Architecture", "Implementation Plan",
+    "Visual Verification", "analyze-figma-design", "map-ui-components", "verify-ui-visuals",
+    "design-analysis.md", "component-mapping.md", "visual-verification.md",
+    "REUSE", "EXTEND", "BYPASS", "P1", "P5", "95%",
+)
+UI_COMMAND_TOKENS = (
+    "gate 1", "gate 2", "gate 3", "gate 4", "design understanding", "component architecture",
+    "implementation plan", "analyze-figma-design", "map-ui-components", "verify-ui-visuals",
+    "refactor-changed-code", "visual-verification.md", "p1", "p5", "95%", "quality pass",
+)
+
+
+def check_ui_workflow() -> None:
+    problems: list[str] = []
+    for name in UI_SKILLS:
+        if not (ROOT / "skills" / name / "SKILL.md").exists():
+            problems.append(f"skill missing: {name}")
+    for rel in UI_SCRIPTS:
+        if not (ROOT / rel).exists():
+            problems.append(f"script missing: {rel}")
+    for fname, fields in UI_TEMPLATE_FIELDS.items():
+        path = ROOT / "prompts" / "templates" / fname
+        if not path.exists():
+            problems.append(f"template missing: {fname}")
+            continue
+        low = path.read_text(encoding="utf-8", errors="replace").lower()
+        for field in fields:
+            if field not in low:
+                problems.append(f"{fname} missing field: {field}")
+    agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8", errors="replace")
+    missing_agents = [t for t in UI_AGENTS_TOKENS if t not in agents]
+    if missing_agents:
+        problems.append(f"AGENTS.md missing UI tokens: {missing_agents}")
+    cmd = ROOT / "commands" / "figma-to-ui.md"
+    if not cmd.exists():
+        problems.append("commands/figma-to-ui.md missing")
+    else:
+        low = cmd.read_text(encoding="utf-8", errors="replace").lower()
+        missing_cmd = [t for t in UI_COMMAND_TOKENS if t not in low]
+        if missing_cmd:
+            problems.append(f"figma-to-ui.md missing: {missing_cmd}")
+    review = ROOT / "commands" / "review-implemented-files.md"
+    review_text = review.read_text(encoding="utf-8", errors="replace").lower() if review.exists() else ""
+    for tok in ("visual-verification.md", "design-analysis.md"):
+        if tok not in review_text:
+            problems.append(f"review-implemented-files.md missing '{tok}'")
+    review_tmpl = ROOT / "prompts" / "templates" / "review-implementation.md"
+    tmpl_text = (
+        review_tmpl.read_text(encoding="utf-8", errors="replace").lower() if review_tmpl.exists() else ""
+    )
+    for tok in ("visual-verification.md", "must_fix"):
+        if tok not in tmpl_text:
+            problems.append(f"review-implementation.md missing '{tok}'")
+    if problems:
+        add("FAIL", "ui", "; ".join(problems))
+    else:
+        add("PASS", "ui",
+            f"{len(UI_SKILLS)} UI skills + {len(UI_TEMPLATE_FIELDS)} templates + command/review contract valid")
+
+
 def _strip_jsonc(text: str) -> str:
     """Remove // line comments without touching URLs or braces inside strings."""
     out: list[str] = []
@@ -343,7 +421,7 @@ def check_config() -> None:
     cfg = ROOT / "opencode.json"
     text = cfg.read_text(encoding="utf-8", errors="replace")
     try:
-        json.loads(_strip_jsonc(text))
+        data = json.loads(_strip_jsonc(text))
     except json.JSONDecodeError as e:
         add("FAIL", "config", f"opencode.json does not parse as JSONC: {e}")
         return
@@ -351,11 +429,33 @@ def check_config() -> None:
     scrub = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scrub)
     hits = [r for r, _ in scrub.RULES if r.search(text)]
-    if hits:
-        add("FAIL", "config",
-            f"{len(hits)} literal credential pattern(s) in opencode.json — run scripts/scrub-secrets.py")
+    credential_hits = len(hits) + (1 if scrub.has_figma_secret(text) else 0)
+    mcp = data.get("mcp") if isinstance(data, dict) else None
+    figma = mcp.get("figma") if isinstance(mcp, dict) else None
+    oauth = figma.get("oauth") if isinstance(figma, dict) else None
+    env_ref = re.compile(r"^\{env:[A-Z0-9_]+\}$")
+    figma_ok = (
+        isinstance(figma, dict)
+        and figma.get("type") == "remote"
+        and figma.get("url") == "https://mcp.figma.com/mcp"
+        and isinstance(oauth, dict)
+        and isinstance(oauth.get("clientId"), str)
+        and bool(env_ref.match(oauth["clientId"]))
+        and isinstance(oauth.get("clientSecret"), str)
+        and bool(env_ref.match(oauth["clientSecret"]))
+    )
+    config_problems: list[str] = []
+    if credential_hits:
+        config_problems.append(
+            f"{credential_hits} literal credential pattern(s) in opencode.json — run scripts/scrub-secrets.py")
+    if not figma_ok:
+        config_problems.append(
+            "mcp.figma must be remote https://mcp.figma.com/mcp with {env:...} clientId/clientSecret")
+    if config_problems:
+        for problem in config_problems:
+            add("FAIL", "config", problem)
     else:
-        add("PASS", "config", "opencode.json parses; no literal credentials")
+        add("PASS", "config", "opencode.json parses; no literal credentials; figma MCP uses env-ref OAuth")
     if re.search(r"[A-Za-z]:/Users/", text):
         add("FAIL", "config", "machine-specific absolute path (drive-letter /Users/) — use **/ or ~/ patterns")
     else:
@@ -404,7 +504,7 @@ def main() -> int:
     strict = "--strict" in sys.argv
     for fn in (check_skills, check_agents, check_commands, check_dead_refs,
                check_skill_refs, check_contract, check_workflow_contract, check_quality_phase,
-               check_config, check_context_refs, check_parity):
+               check_ui_workflow, check_config, check_context_refs, check_parity):
         fn()
 
     order = {"FAIL": 0, "WARN": 1, "PASS": 2}

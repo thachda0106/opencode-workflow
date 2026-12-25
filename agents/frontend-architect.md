@@ -10,6 +10,9 @@ temperature: 0.1
 
 - analyze-project-structure
 - validate-architecture
+- analyze-figma-design
+- map-ui-components
+- verify-ui-visuals
 
 ## Declared boundaries
 
@@ -18,6 +21,8 @@ temperature: 0.1
 - Implement responsive designs that work across all device types
 - Do NOT design backend APIs or server-side architecture
 - Do NOT handle database operations or data persistence
+- Detect the project's framework, styling system, and components; never assume React or another framework
+- Treat Figma MCP reference code as context only — adapt to the project's own components and tokens
 
 ## Role
 

@@ -18,6 +18,7 @@ every planned element must trace back to an approved task or decision.
 - Standard: mandatory when the change alters runtime behavior; use a compact flow (one flowchart
   plus the primary failure path). Pure refactor/rename with identical behavior is the only
   exception; state why.
+- UI work: rendering changes count as behavior changes; use the UI render-tree flow in step 2.
 - Re-generate when a later change alters execution behavior.
 - Skip for Lightweight work and for pure renames/refactors with identical behavior; state why.
 
@@ -52,6 +53,16 @@ label and an open question.
 | Architecture | New component boundary, module dependency, or integration point |
 
 Do not generate a diagram that does not answer a question a maintainer will ask.
+
+### UI work (Figma-driven)
+
+For UI work, the main flow is the render tree derived from `.ai/work/<slug>/component-mapping.md`:
+page → sections → reused/extended/new components. Existing components are `[V]` with
+`file:line`; new or changed components are `[P]` with their task ID. Add the data/state branches
+the UI renders — loading, empty, error, disabled, open/closed, interactive states — using `[?]`
+where a state is unknown. A static layout with no data or state may use the component tree alone
+as its compact flow; still label every node. Do not duplicate the component-mapping table or
+diagram application business logic that belongs to another layer.
 
 ### 3. Draft with explicit labels
 

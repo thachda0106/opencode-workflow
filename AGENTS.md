@@ -26,6 +26,11 @@ Lightweight, not Full. T0 is the only Lightweight mode.
 
 Re-classify when scope grows mid-task. Say so in one line; do not silently expand.
 
+UI re-tier points: adding or changing a shared component's variant, prop, or public interface is
+a public-interface change — at least Standard (T1), never T0. A shared component used across
+feature boundaries, or a contract change outside the approved design scope, re-tiers to Full (T2)
+and re-gates. The tier table itself is unchanged.
+
 ---
 
 ## 2. Workflow per mode
@@ -96,6 +101,30 @@ Implement → verify (build/typecheck) → quality pass (inline, changed files o
     `decisions.md`. Update `map-critical-paths` and `index.md`.
 14. **Offer** (do not force) the `verify-ownership` check.
 
+### UI implementation addendum (Figma-driven)
+
+Figma-driven UI work uses `/figma-to-ui`; it keeps the tier model and gate counts above. The
+existing gates carry UI content: G1 Design Understanding (`design-analysis.md`),
+G2 Component Architecture (`component-mapping.md` + `plan.md`), G3 Implementation Plan
+(`tasks.md`), and G4 — the completion review — presents Visual Verification evidence
+(`visual-verification.md`) for Full work.
+
+- **Design analysis:** structured Figma data is primary and screenshots are visual references;
+  never estimate a property that structured data provides. Missing or ambiguous design data is an
+  explicit assumption or `[?]`, not a guess.
+- **Mapping:** decomposition precedes implementation; every Figma component gets a REUSE, EXTEND,
+  or BYPASS decision with a reason. EXTEND must be backward compatible; BYPASS is justified.
+- **Visual Verification:** the Verify stage captures the implementation at each designed viewport,
+  measures DOM and computed styles against the design, uses a masked pixel diff as supporting
+  evidence (not the sole gate), triages P1–P5, and stops at the 5-cycle cap. The 95% target means
+  no open P1–P4 on designed viewports plus measurements within tolerance; residual P1–P4 require
+  human acceptance and are recorded.
+- **Scope:** required for Figma-driven `/figma-to-ui` Standard (T1) and Full (T2) changes; Standard
+  cites `visual-verification.md` in its final summary, Full presents it at Gate 4. T0 stays inline
+  with a single screenshot check and no artifact. Other workflows and non-Figma UI changes are
+  unaffected.
+- **Skills:** `analyze-figma-design` (G1), `map-ui-components` (G2), `verify-ui-visuals` (Verify).
+
 ### Gates
 
 | Gate | Present | Freezes | Approval |
@@ -159,6 +188,10 @@ Diagram rules:
 | ER | Data relationships and schema |
 | Architecture | Component boundaries and dependencies |
 
+For UI work, the flow is a render tree built from `component-mapping.md` plus data/state branches
+(loading, empty, error, interaction); a static layout may use the component tree as its compact
+flow. Rendering changes count as behavior changes.
+
 Every diagram element is labelled `[V]` verified existing behavior with `file:line`, `[P]`
 planned behavior with a task ID, or `[?]` unknown. Never invent behavior to complete a diagram.
 Use multiple focused diagrams, not one unreadable graph. Include failure and alternative paths.
@@ -195,6 +228,13 @@ Review validates `.ai/work/<slug>/quality-pass.md` (or greenfield phase records)
 actual diff. Missing or invalid quality-pass evidence for a Standard/Full change or a code-bearing
 greenfield phase is a MUST_FIX finding; review stays read-only.
 
+For Figma-driven UI work (a `/figma-to-ui` change, or `design-analysis.md` /
+`component-mapping.md` present), review also validates `visual-verification.md` against
+`design-analysis.md` and `component-mapping.md` — every designed viewport covered, token mapping
+and mapping decisions implemented, EXTEND backward compatible, post-quality-pass re-capture
+present. Missing or invalid visual evidence is a MUST_FIX finding for Full work; Standard
+summaries must cite the record. T0 and non-Figma UI changes are not subject to this rule.
+
 ---
 
 ## 6. Context recovery
@@ -205,12 +245,14 @@ When resuming an interrupted session:
 2. Read `.ai/work/<slug>/plan.md`.
 3. Read `.ai/work/<slug>/tasks.md`.
 4. Read `.ai/work/<slug>/implementation-flows.md` if present.
-5. Read `.ai/work/<slug>/quality-pass.md` (or greenfield `quality-pass/phase-NN*.md`) if present.
-6. Inspect actual repository state: `git status`, `git diff`, `git log`.
-7. Verify completed work against task acceptance criteria and actual code/tests.
-8. Identify pending tasks and dependencies.
-9. Check whether approved decisions have changed; if so, re-gate.
-10. Resume from the last verified checkpoint.
+5. Read `.ai/work/<slug>/design-analysis.md`, `component-mapping.md`, and
+   `visual-verification.md` if present (Figma-driven UI work).
+6. Read `.ai/work/<slug>/quality-pass.md` (or greenfield `quality-pass/phase-NN*.md`) if present.
+7. Inspect actual repository state: `git status`, `git diff`, `git log`.
+8. Verify completed work against task acceptance criteria and actual code/tests.
+9. Identify pending tasks and dependencies.
+10. Check whether approved decisions have changed; if so, re-gate.
+11. Resume from the last verified checkpoint.
 
 Never trust task status without checking the implementation. Knowledge documentation
 (`README.md`, `full-flow.md`) is also a context-recovery resource.
@@ -239,6 +281,10 @@ After every Standard or Full change, write a persistent package:
 - Update the package whenever later changes alter execution behavior.
 - Legacy `.ai/knowledge/features/<slug>.md` reports remain readable; do not create both forms
   for the same feature.
+- **Figma-driven UI packages:** record the design provenance (Figma `fileKey`/URL, node IDs,
+  frame names, retrieval date), frame sizes and responsive rules, REUSE/EXTEND/BYPASS and token
+  decisions, the visual verification outcome, and residual visual limitations. Durable facts live
+  in the package, not only in `.ai/work` links.
 
 ---
 
@@ -279,6 +325,8 @@ presented at that gate.
 11. Invent system behavior to complete a diagram or a knowledge file.
 12. Mark a gate passed without explicit human approval.
 13. Call a behavior change a refactor.
+14. Estimate a design property when structured Figma data provides the exact value.
+15. Claim the 95% visual fidelity target without a `visual-verification.md` record.
 
 ---
 
@@ -306,6 +354,10 @@ Rules:
   adds the `stress-test-implementation` failure-mode pass on the final post-pass code.
 - After the quality pass, re-run the mode's verification commands and quote the results; a green
   pre-pass run does not cover post-pass code.
+- UI work adds visual verification: each designed viewport is captured, DOM/computed-style
+  measurements are compared with the design, a masked pixel diff is reported as supporting
+  evidence, and discrepancies are triaged P1–P5. Post-quality-pass re-verification recaptures
+  every designed viewport and records it in `visual-verification.md`.
 
 ---
 
@@ -316,9 +368,13 @@ Per-project store, additive, never duplicating:
 ```
 .ai/work/<slug>/                 # process state, git-tracked until the feature closes
   scratchpad.md                  # investigation
+  design-analysis.md             # UI: structured Figma spec + assumptions (G1)
+  component-mapping.md           # UI: decomposition + REUSE/EXTEND/BYPASS mapping (G2)
   plan.md                        # approved engineering decisions
   tasks.md                       # execution plan
   implementation-flows.md        # pre-code visual design
+  visual-verification.md         # UI: measurements, diffs, discrepancies, iteration log
+  visual/                        # UI: reference/implementation/diff screenshots per viewport
   quality-pass.md                # post-test quality pass (Standard/Full)
   quality-pass/                  # greenfield: phase-NN[-<tier>].md per code-bearing phase
   review.md                      # Gate 4 evidence
@@ -385,4 +441,8 @@ Templates live in `~/.config/opencode/templates/knowledge/` and
 | Post-implementation knowledge package | `transfer-implementation-knowledge` skill |
 | Failure-mode / production-risk pass | `stress-test-implementation` skill |
 | Prove I understand my own feature | `verify-ownership` skill |
+| Implement a Figma design as production UI | `/figma-to-ui` (design analysis → component mapping → visual verification) |
+| Extract Figma specs for a UI task | `analyze-figma-design` skill |
+| Decompose UI and map to existing components | `map-ui-components` skill |
+| Verify UI against Figma references | `verify-ui-visuals` skill |
 | Greenfield multi-phase build | `/build-minimum-system`, `/build-large-system` (their gates are appropriate) |

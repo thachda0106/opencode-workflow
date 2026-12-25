@@ -256,6 +256,17 @@
       "type": "remote",
       "url": "http://localhost:9001/mcp/stream?userToken={env:PENPOT_TOKEN}",
       "enabled": true
+    },
+    "figma": {
+      "type": "remote",
+      "url": "https://mcp.figma.com/mcp",
+      "enabled": true,
+      "oauth": {
+        "clientId": "{env:FIGMA_CLIENT_ID}",
+        "clientSecret": "{env:FIGMA_CLIENT_SECRET}",
+        "redirectUri": "http://127.0.0.1:19876/callback",
+        "scope": "mcp:connect"
+      }
     }
   },
   // "agent": {
